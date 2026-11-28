@@ -79,6 +79,11 @@ export function boardUrlOf(v) {
   const m = t.match(/^https:\/\/claude\.ai\/(code\/)?artifact\/([A-Za-z0-9_-]{6,80})\/?$/)
   return m ? 'https://claude.ai/' + (m[1] ?? '') + 'artifact/' + m[2] : ''
 }
+// The project's own board link as stored in the file: one plain https link
+// with no spaces or quotes, or null (same rule as hooks/register.tsx).
+export function safeLink(v) {
+  return typeof v === 'string' && /^https:\/\/[^\s"'<>\\]{1,300}$/.test(v) ? v : null
+}
 function normPriority(x) { return x === 'urgent' || x === 'important' || x === 'nice' ? x : 'important' }
 function normValue(x) { const n = typeof x === 'number' ? Math.round(x) : 3; return n < 1 ? 1 : n > 5 ? 5 : n }
 function normEffort(x) { return x === 'S' || x === 'M' || x === 'L' || x === 'XL' ? x : 'M' }
@@ -101,12 +106,15 @@ function normalizeFile(o) {
   let floor = known.length + inbox.length + 1
   inbox.forEach(i => { if (i.id + 1 > floor) floor = i.id + 1 })
   const stored = typeof o.nextId === 'number' && o.nextId > 0 ? Math.floor(o.nextId) : 0
-  return {
+  // Fields this program does not know are kept as they are (raw object first,
+  // the checked fields over it): the Claude Code mod stores more in the same
+  // file (boardTemplate, welcomed, …), and a capture here must not strip that.
+  return Object.assign({}, o, {
     nextId: stored > floor ? stored : floor, known, knownNames, inbox,
-    boardUrl: typeof o.boardUrl === 'string' ? o.boardUrl : null,
+    boardUrl: safeLink(o.boardUrl),
     useBoardUrl: boardUrlOf(o.useBoardUrl) || null,
     cwd: typeof o.cwd === 'string' ? o.cwd : '',
-  }
+  })
 }
 // null when the text is not a JSON object: never write over such a file.
 export function parseFile(txt) {

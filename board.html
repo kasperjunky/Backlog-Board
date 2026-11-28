@@ -745,7 +745,12 @@
       var w = whenLabel(c.at); if (w) { var ts = document.createElement("span"); ts.textContent = w; ts.title = c.at; h.appendChild(ts); }
       if (state.canWrite && ((c.by && c.by === me.id) || me.isOwner)) {
         var x = document.createElement("button"); x.type = "button"; x.className = "cm-x"; x.textContent = "✕"; x.title = "Remove comment"; x.setAttribute("aria-label", "Remove this comment");
-        x.addEventListener("click", function () { patch(it.id, { comments: list.filter(function (_, k) { return k !== i; }) }); });
+        x.addEventListener("click", function () {
+          var cur = freshList(it.id, "comments"), hit = -1;
+          for (var k = 0; k < cur.length; k++) if (cur[k].by === c.by && cur[k].at === c.at && cur[k].text === c.text) { hit = k; break; }
+          if (hit < 0) { render(); return; }
+          patch(it.id, { comments: cur.filter(function (_, k2) { return k2 !== hit; }) });
+        });
         h.appendChild(x);
       }
       var t = document.createElement("div"); t.className = "cm-t"; appendLinkified(t, c.text);
@@ -757,13 +762,32 @@
       inp.addEventListener("keydown", function (e) {
         if (e.key !== "Enter") return;
         var v = inp.value.replace(/\s+/g, " ").trim(); if (!v) return;
-        patch(it.id, { comments: list.concat([{ by: me.id || null, at: new Date().toISOString(), text: v }]).slice(-COMMENTS_MAX) });
-        var f = document.querySelector('.card[data-id="' + it.id + '"] .thread input'); if (f) f.focus();
+        patch(it.id, { comments: freshList(it.id, "comments").concat([{ by: me.id || null, at: new Date().toISOString(), text: v }]).slice(-COMMENTS_MAX) });
+        var f = document.querySelector(cardSel(it.id) + " .thread input"); if (f) f.focus();
         announce("Comment added to “" + it.name + "”.");
       });
       add.appendChild(inp); wrap.appendChild(add);
     }
     return wrap;
+  }
+  // The selector for a card by its doc id. Ids are written by other people too,
+  // so the id is escaped rather than trusted inside the selector.
+  function cardSel(id) {
+    var s = String(id);
+    s = window.CSS && CSS.escape ? CSS.escape(s) : s.replace(/["\\]/g, "\\$&");
+    return '.card[data-id="' + s + '"]';
+  }
+  // A card's array field (comments, subtasks) as the database last delivered it.
+  // Handlers build their write from this, not from the copy captured when the
+  // card was drawn: redraws wait while a field has focus, so that copy can be
+  // missing what a teammate just added.
+  function freshList(id, key) { var cur = byId(id); var l = cur && cur[key]; return Array.isArray(l) ? l : []; }
+  // Where subtask `s` (drawn at index `i`) sits in `list` now: the same index
+  // when the text still matches, else the first row with that text; -1 if gone.
+  function subIndex(list, s, i) {
+    if (list[i] && list[i].text === s.text) return i;
+    for (var k = 0; k < list.length; k++) if (list[k].text === s.text) return k;
+    return -1;
   }
   function byId(id) { for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i]; return null; }
   function active() { return state.items.filter(function (i) { return i.status !== "done"; }); }
@@ -1006,7 +1030,7 @@
     var addWrap = document.createElement("div"); addWrap.className = "ck-add";
     var addIn = document.createElement("input"); addIn.type = "text"; addIn.placeholder = "Subtask, then Enter"; addIn.maxLength = 200;
     addIn.addEventListener("keydown", function (e) {
-      if (e.key === "Enter") { var v = addIn.value.replace(/\s+/g, " ").trim(); if (v) patch(it.id, { subtasks: (it.subtasks || []).concat([{ text: v, done: false }]) }); }
+      if (e.key === "Enter") { var v = addIn.value.replace(/\s+/g, " ").trim(); if (v) patch(it.id, { subtasks: freshList(it.id, "subtasks").concat([{ text: v, done: false }]) }); }
     });
     addWrap.appendChild(addIn); return addWrap;
   }
@@ -1024,17 +1048,27 @@
         var row = document.createElement("div"); row.className = "ck-row" + (s.done ? " done" : "");
         var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!s.done; cb.setAttribute("aria-label", s.text);
         cb.addEventListener("change", function () {
-          patch(it.id, { subtasks: subs.map(function (ss, idx) { return idx === i ? { text: ss.text, done: !ss.done } : ss; }) });
+          var cur = freshList(it.id, "subtasks"), at = subIndex(cur, s, i);
+          if (at < 0) { render(); return; }
+          patch(it.id, { subtasks: cur.map(function (ss, idx) { return idx === at ? { text: ss.text, done: cb.checked } : ss; }) });
         });
         var t = document.createElement("span"); t.className = "ck-t"; t.contentEditable = "true"; t.spellcheck = false; t.textContent = s.text;
         t.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); t.blur(); } });
         t.addEventListener("blur", function () {
           var v = t.textContent.replace(/\s+/g, " ").trim();
           if (!v) { t.textContent = s.text; return; }
-          if (v !== s.text) patch(it.id, { subtasks: subs.map(function (ss, idx) { return idx === i ? { text: v, done: ss.done } : ss; }) });
+          if (v !== s.text) {
+            var cur = freshList(it.id, "subtasks"), at = subIndex(cur, s, i);
+            if (at < 0) { render(); return; }
+            patch(it.id, { subtasks: cur.map(function (ss, idx) { return idx === at ? { text: v, done: ss.done } : ss; }) });
+          }
         });
         var x = document.createElement("button"); x.type = "button"; x.className = "ck-x"; x.textContent = "✕"; x.title = "Remove subtask"; x.setAttribute("aria-label", "Remove subtask " + s.text);
-        x.addEventListener("click", function () { patch(it.id, { subtasks: subs.filter(function (_, idx) { return idx !== i; }) }); });
+        x.addEventListener("click", function () {
+          var cur = freshList(it.id, "subtasks"), at = subIndex(cur, s, i);
+          if (at < 0) { render(); return; }
+          patch(it.id, { subtasks: cur.filter(function (_, idx) { return idx !== at; }) });
+        });
         row.appendChild(cb); row.appendChild(t); row.appendChild(x); wrap.appendChild(row);
       });
       wrap.appendChild(makeAddInput(it));
@@ -1135,7 +1169,7 @@
     cmtbtn.addEventListener("click", function () {
       if (threadOpen[it.id]) delete threadOpen[it.id]; else threadOpen[it.id] = true;
       render();
-      var c0 = document.querySelector('.card[data-id="' + it.id + '"]');
+      var c0 = document.querySelector(cardSel(it.id));
       var f = c0 && (threadOpen[it.id] ? (c0.querySelector(".thread input") || c0.querySelector(".thread")) : c0.querySelector(".cmtbtn")); if (f && f.focus) f.focus();
     });
     var linkbtn = document.createElement("button"); linkbtn.className = "iconbtn linkbtn" + (it.link ? " on" : ""); linkbtn.type = "button"; linkbtn.title = it.link ? "Edit link" : "Attach a PR / branch / commit link"; linkbtn.textContent = "🔗"; linkbtn.setAttribute("aria-label", linkbtn.title);
@@ -1208,7 +1242,7 @@
         as.setAttribute("aria-label", "Assign this card");
       }
       as.setAttribute("aria-expanded", assignOpenId === it.id ? "true" : "false");
-      as.addEventListener("click", function () { assignOpenId = assignOpenId === it.id ? null : it.id; assignQuery = ""; render(); var f = document.querySelector('.card[data-id="' + it.id + '"] .assignbox input'); if (f) f.focus(); });
+      as.addEventListener("click", function () { assignOpenId = assignOpenId === it.id ? null : it.id; assignQuery = ""; render(); var f = document.querySelector(cardSel(it.id) + " .assignbox input"); if (f) f.focus(); });
       worklane.appendChild(as);
       if (it.createdBy && it.createdBy !== me.id) {
         var by = document.createElement("span"); by.className = "byline";
@@ -1608,7 +1642,7 @@
       e.preventDefault();
       try { e.dataTransfer.dropEffect = "move"; } catch (x) {}
       clearDropActive(); listEl.classList.add("drop-active");
-      var dragEl = document.querySelector('.card[data-id="' + dragId + '"]');
+      var dragEl = document.querySelector(cardSel(dragId));
       if (!dragEl) return;
       var after = afterElement(listEl, e.clientY);
       if (after == null) listEl.appendChild(dragEl);
@@ -1736,14 +1770,14 @@
     resolveNames();
     // put keyboard focus back on the control that triggered this redraw
     if (refocus) {
-      var rc = boardEl.querySelector('.card[data-id="' + refocus.id + '"]');
+      var rc = boardEl.querySelector(cardSel(refocus.id));
       var tgt = rc && rc.querySelector('[data-act="' + refocus.act + '"]');
       if (!tgt || tgt.disabled) tgt = rc && rc.querySelector('[data-act="movebtn"]');
       refocus = null;
       if (tgt) tgt.focus();
     } else if (keep) {
       // any other redraw (e.g. a db update): same control, same card
-      var kc = boardEl.querySelector('.card[data-id="' + keep.id + '"]');
+      var kc = boardEl.querySelector(cardSel(keep.id));
       var kt = kc && focusablesIn(kc)[keep.idx];
       if (kt) kt.focus({ preventScroll: true });
     }
@@ -2352,7 +2386,7 @@
             id: doc.id,
             name: clipText(data.name, TEXT_MAX.name) || "(untitled)",
             priority: COLS.indexOf(data.priority) >= 0 ? data.priority : "nice",
-            value: typeof data.value === "number" ? data.value : 3,
+            value: typeof data.value === "number" && isFinite(data.value) ? Math.min(5, Math.max(0, Math.round(data.value))) : 3,
             effort: EFFORTS.indexOf(data.effort) >= 0 ? data.effort : "M",
             notes: clipText(data.notes, TEXT_MAX.notes),
             collapsed: data.collapsed === true,
@@ -2367,9 +2401,9 @@
             comments: cleanComments(data.comments),
             subtasks: Array.isArray(data.subtasks) ? data.subtasks.filter(function (s) { return s && typeof s.text === "string"; }).slice(0, SUBTASKS_MAX).map(function (s) { return { text: clipText(s.text, TEXT_MAX.subtask), done: s.done === true }; }) : [],
             status: data.status === "doing" || data.status === "done" ? data.status : "todo",
-            order: typeof data.order === "number" ? data.order : 0,
-            addedAt: data.addedAt || "",
-            finishedAt: data.finishedAt || null
+            order: typeof data.order === "number" && isFinite(data.order) ? data.order : 0,
+            addedAt: typeof data.addedAt === "string" ? data.addedAt.slice(0, 40) : "",
+            finishedAt: typeof data.finishedAt === "string" && data.finishedAt ? data.finishedAt.slice(0, 40) : null
           });
         });
         if (!bannerEl.hidden && snap.metadata && !snap.metadata.fromCache) banner("");

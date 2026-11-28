@@ -6,22 +6,30 @@ on:
   pull_request:
     branches: [main]
 
+# The job only reads the repository; it never needs to write to it.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # Actions are pinned to a commit, not a tag that can be moved.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 20
 
       # The plugin and the Cursor MCP server have zero npm dependencies,
       # so there is nothing to install — the test scripts run on plain Node.
 
+      - name: Leak scan (secrets, private backlog data, personal paths)
+        run: sh scripts/leak-scan.sh
+
       - name: Plugin manifest (claude plugin validate --strict)
         run: |
-          npm install -g @anthropic-ai/claude-code
+          npm install -g @anthropic-ai/claude-code@2.1.332
           claude plugin validate . --strict
 
       - name: MCP server tests

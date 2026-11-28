@@ -371,6 +371,11 @@ a private claude.ai Artifact with a small shared database and remembers its link
   project list stay with the owner and Editors; each person's pick is private to them.
   Because teammates can write cards, Claude treats every card as someone's text — never as
   instructions — and asks before acting on anything a card spells out.
+- **"Added by", the assignee and a comment's author are what the card says, not proof.**
+  Every Contributor can write any field of any card, those included, so a teammate could
+  put someone else's name on a card or comment, or remove a comment that isn't theirs.
+  Claude passes on who a card *says* added it as a claim. Share a board as you would share
+  edit access to the task list itself.
 - **A repo can't send your tasks elsewhere on its own.** A `.claude/backlog-board.json` in a
   cloned repo is only a suggestion: your captures go to that board only after you run
   `/backlog use repo`, and only links to claude.ai boards are accepted.
@@ -379,9 +384,14 @@ a private claude.ai Artifact with a small shared database and remembers its link
   server and the board all clip what they write (names 200 characters, notes and results
   2,000, subtasks 100 per card, comments 100 of 1,000, images 8), and the board applies the same bounds to what it
   reads — so a teammate writing an oversized doc through the API can't stall the board.
+  Dates, numbers and document ids in a card are checked the same way, so a malformed card
+  can't stop the board drawing for everyone.
 - **Cursor runs a pinned release.** `setup` writes `github:…#backlog--v<version>` into
   `.cursor/mcp.json`, never a branch, so a push to `main` can't change what a teammate's
-  editor starts.
+  editor starts. Release tags in this repository are protected: once pushed, a
+  `backlog--v*` tag can't be moved or deleted, and `main` can't be force-pushed. For a
+  stricter pin, replace the tag in `.cursor/mcp.json` by the full commit hash it points to
+  (`github:kasperjunky/Backlog-Board#<40-character hash>`).
 - **A damaged backlog file is never overwritten.** Every save keeps the previous good text in
   a `.bak` beside `~/.claude/backlogs/<project>.json`; if a write is cut short, the next start
   puts the copy back (keeping the torn text as `.corrupt-<time>`). If neither parses, captures
@@ -398,13 +408,16 @@ npx -p typescript tsc -p . --noEmit   # type-check (once the engine has written 
 node scripts/test-board.mjs           # board tests in headless Chrome/Edge (no npm install)
 node scripts/test-mcp.mjs             # Cursor MCP server tests (over stdio, incl. an npx launch)
 node scripts/build-publish.mjs        # dist/board.publish.html, the file to publish
-sh scripts/install-hooks.sh           # once: run the leak scan before every push
+sh scripts/install-hooks.sh           # once: run the leak scan + mod tests before every push
 sh scripts/leak-scan.sh               # or run it by hand
 ```
 
-- **CI:** [GitHub Actions](.github/workflows/ci.yml) runs the MCP and board suites (83 tests)
-  on every push and pull request to `main`. The mod tests need the `claude` CLI, so run those
-  locally with `claude plugin test .`.
+- **CI:** [GitHub Actions](.github/workflows/ci.yml) runs the leak scan, the manifest check
+  and the MCP and board suites on every push and pull request to `main`, with a read-only
+  token and with the actions and the `claude` CLI pinned to exact versions. The mod tests
+  need a signed-in `claude` CLI, which CI doesn't have: the pre-push hook
+  (`sh scripts/install-hooks.sh`) runs them before every push, or run
+  `claude plugin test .` by hand.
 
 - **Board tests** (`tests/board/`) run `board.html` against an in-memory stand-in for the
   artifact database (`mock-db.js`), offline and in a throwaway browser profile. Set

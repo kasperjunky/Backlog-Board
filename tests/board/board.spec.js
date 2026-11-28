@@ -62,6 +62,27 @@
     eq($(".cm .cm-t", card("5")).textContent.length, 1000, "comment text clipped to 1000");
     eq($(".cm .cm-h b", card("5")).textContent, "Someone", "an invalid author id shows as Someone");
   });
+  await test("a card with malformed dates, numbers or an odd id does not stop the board drawing", async function () {
+    var errs = [], onErr = function (e) { errs.push(String(e && e.message)); };
+    window.addEventListener("error", onErr);
+    try {
+      window.__remote("items/3", { name: "Gamma renamed", finishedAt: 20261103, addedAt: 7 });
+      window.__remote("items/xa", { name: "No number A", priority: "nice", status: "todo", order: 8, addedAt: 7 });
+      window.__remote("items/xb", { name: "No number B", priority: "nice", status: "todo", order: 9, addedAt: 8, value: 1e9 });
+      await tick(250);
+      ok($$(".arc-item .nm").some(function (n) { return n.textContent === "Gamma renamed"; }), "the archive redrew");
+      ok(window.__doc("items/xa").num > 0 && window.__doc("items/xb").num > 0, "both new cards were numbered");
+      ok($('[aria-label="Value 5 of 5"]', card("xb")), "an out-of-range value is clamped to 5");
+      window.__remote('items/we"ird', { name: "Odd id", priority: "nice", status: "todo", order: 10, addedAt: "2026-11-06" });
+      await tick(250);
+      var odd = $$(".card").filter(function (c) { return c.dataset.id === 'we"ird'; })[0];
+      ok(odd, "the odd-id card renders");
+      $(".cmtbtn", odd).click(); await tick();
+      ok($(".thread", $$(".card").filter(function (c) { return c.dataset.id === 'we"ird'; })[0]), "its comment thread opens");
+      $(".cmtbtn", $$(".card").filter(function (c) { return c.dataset.id === 'we"ird'; })[0]).click(); await tick();
+      eq(errs, [], "uncaught errors");
+    } finally { window.removeEventListener("error", onErr); }
+  });
   await test("saving a javascript: link is refused", async function () {
     $(".linkbtn", card("1")).click(); await tick();
     var box = $(".linkedit", card("1")); var inp = $("input", box);
@@ -505,6 +526,28 @@
     eq(w2[2].comments.map(function (c) { return c.text; }), ["<b>I can take this</b>"], "mine removed, Ana's kept");
     $(".cmtbtn", card("1")).click(); await tick();
     ok(!$(".thread", card("1")), "thread closes again");
+  });
+  await test("a comment posted while a teammate's comment arrives keeps both", async function () {
+    var P3 = window.__people;
+    $(".cmtbtn", card("1")).click(); await tick();
+    var inp = $(".thread input", card("1")); inp.focus(); inp.value = "Mine";
+    window.__remote("items/1", { comments: [{ by: P3.ana, at: "2026-11-12T09:00:00.000Z", text: "Ana was first" }] }); await tick(80);
+    eq($$(".cm", card("1")).length, 0, "the redraw waits while the input has focus");
+    key(inp, "Enter"); await tick();
+    var w = window.__writes.filter(function (x) { return x[1] === "items/1" && x[2] && x[2].comments; }).pop();
+    eq(w[2].comments.map(function (c) { return c.text; }), ["Ana was first", "Mine"], "both kept");
+    if (document.activeElement) document.activeElement.blur();
+    $(".cmtbtn", card("1")).click(); await tick();
+  });
+  await test("a subtask change made on a stale card applies to the card as it is now", async function () {
+    window.__remote("items/2", { subtasks: [{ text: "one", done: false }, { text: "two", done: false }] }); await tick(80);
+    var add = $(".ck-add input", card("2")); ok(add, "the add-subtask input is there"); add.focus();
+    window.__remote("items/2", { subtasks: [{ text: "two", done: false }, { text: "three", done: false }] }); await tick(80);
+    eq($$(".ck-row .ck-t", card("2")).map(function (n) { return n.textContent; }), ["one", "two"], "the redraw waits while the input has focus");
+    $$(".ck-row input[type=checkbox]", card("2"))[1].click(); await tick();
+    var w = window.__writes.filter(function (x) { return x[1] === "items/2" && x[2] && x[2].subtasks; }).pop();
+    eq(w[2].subtasks, [{ text: "two", done: true }, { text: "three", done: false }], "applied to the current list");
+    if (document.activeElement) document.activeElement.blur();
   });
   await test("the Markdown export lists comments under the card", async function () {
     window.__remote("items/2", { comments: [{ by: window.__people.ana, at: "2026-11-12T09:00:00.000Z", text: "Needs the new API" }] }); await tick(80);

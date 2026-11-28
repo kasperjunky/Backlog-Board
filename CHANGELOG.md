@@ -6,6 +6,36 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+- **A capture from Cursor no longer makes Claude Code ask to republish the board.** The
+  Cursor server wrote the backlog file back without the fields it didn't know (the board's
+  page stamp among them), so the next Claude Code session saw the board as outdated. Both
+  programs now keep fields they don't know.
+- **A capture that arrives while Claude syncs is no longer erased.** The sync used to end
+  by emptying the inbox; it now re-reads the file and removes only the items it put on
+  the board.
+- **On a shared board, a comment or subtask change no longer overwrites a teammate's.**
+  The board built its write from the card as it was last drawn, which can be stale while
+  you type; it now uses the card as the database last delivered it.
+
+### Security
+- **A malformed card can't stop the board drawing for everyone.** A non-text date, an
+  out-of-range number or an unusual document id (possible when a teammate writes through
+  the API) made every redraw fail; those fields are now checked like the rest.
+- **The stored board link must be one plain `https` link.** Anything else in the backlog
+  file's `boardUrl` is dropped instead of being repeated in Claude's instructions.
+- **"Added by" is passed on as a claim.** Any Contributor can write a card's author,
+  assignee and comment authors; Claude now says who a card *says* added it, and the README
+  states the limit.
+- **Release tags are immutable and `main` can't be force-pushed** (GitHub rulesets), so
+  the release Cursor is pinned to can't be swapped. The README shows how to pin to a
+  commit hash.
+
+### Changed
+- **CI** also runs the leak scan, uses a read-only token, and pins the actions and the
+  `claude` CLI to exact versions. The pre-push hook now runs the mod tests after the leak
+  scan (re-run `sh scripts/install-hooks.sh` once to get it).
+
 ## [0.11.2] - 2026-11-14
 
 ### Fixed

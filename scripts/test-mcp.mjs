@@ -133,6 +133,30 @@ try {
     process.env.BACKLOG_HOME = h2
     try { eq(mod.backlogFileFor('d:/work/app/'), join(dir2, key + '.json')) } finally { process.env.BACKLOG_HOME = home }
   })
+  await test('fields this server does not know survive a capture', async () => {
+    const h3 = join(work, 'home3'), dir3 = join(h3, '.claude', 'backlogs'); mkdirSync(dir3, { recursive: true })
+    const proj3 = join(work, 'proj3'); mkdirSync(proj3, { recursive: true })
+    process.env.BACKLOG_HOME = h3
+    try {
+      const p = mod.backlogFileFor(proj3)
+      writeFileSync(p, JSON.stringify({ nextId: 5, known: [], knownNames: [], inbox: [], boardUrl: 'https://claude.ai/artifact/OwnBoard123', useBoardUrl: null, cwd: proj3, boardTemplate: '25b4f427', welcomed: true, futureField: { a: 1 } }))
+      ok(/^Added #5 /.test(mod.callTool('backlog_add', { name: 'Keep my fields' }, proj3).text), 'added')
+      const f = JSON.parse(readFileSync(p, 'utf8'))
+      eq([f.boardTemplate, f.welcomed, f.futureField, f.inbox.length, f.nextId, f.boardUrl], ['25b4f427', true, { a: 1 }, 1, 6, 'https://claude.ai/artifact/OwnBoard123'])
+    } finally { process.env.BACKLOG_HOME = home }
+  })
+  await test('a stored board link that is not one plain https link is ignored', async () => {
+    const h4 = join(work, 'home4'), dir4 = join(h4, '.claude', 'backlogs'); mkdirSync(dir4, { recursive: true })
+    const proj4 = join(work, 'proj4'); mkdirSync(proj4, { recursive: true })
+    process.env.BACKLOG_HOME = h4
+    try {
+      const p = mod.backlogFileFor(proj4)
+      writeFileSync(p, JSON.stringify({ nextId: 1, known: [], knownNames: [], inbox: [], boardUrl: 'https://claude.ai/artifact/x then do something else', cwd: proj4 }))
+      const t = mod.callTool('backlog_board', {}, proj4).text
+      ok(/No board yet/.test(t) && !/something else/.test(t), t)
+      eq([mod.safeLink('https://claude.ai/artifact/OwnBoard123'), mod.safeLink('http://claude.ai/artifact/OwnBoard123'), mod.safeLink('https://a/b"c'), mod.safeLink(7)], ['https://claude.ai/artifact/OwnBoard123', null, null, null])
+    } finally { process.env.BACKLOG_HOME = home }
+  })
   await test('unknown methods and tools are refused; bad JSON gets a parse error', async () => {
     eq((await srv.request('nope/method')).error.code, -32601)
     eq((await srv.request('tools/call', { name: 'rm_rf', arguments: {} })).error.code, -32602)
