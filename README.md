@@ -170,6 +170,12 @@ shows a bar at the top; tell Claude *"start my backlog pick"*. **Clear** un-pick
 - **Sort: Manual / Quick wins ★** — *Quick wins* orders each lane by value ÷ effort (S counts
   1, M 2, L 3, XL 4). Cards scoring 2.5 or more get a ★ either way.
 - **⬇ Export .md** — downloads the whole board as `backlog.md` (or shows it to copy).
+- **Backup ▾** — *Download a backup* saves every card, the archive included, as one
+  `.json` file. *Restore from a backup…* reads such a file, tells you how many of its
+  cards are missing from the board, and adds those when you confirm. It never changes or
+  removes a card that exists, so an old or wrong file can't damage a board. Use it to get
+  back cards someone deleted, or to carry a board's cards onto another board (images stay
+  with the board they were uploaded to).
 - **Hide controls / Show controls** (next to the title) — folds away the intro, toolbar and
   stats so the lanes start at the top. While folded it says *filters on* if anything is
   filtering the board.
@@ -389,7 +395,8 @@ a private claude.ai Artifact with a small shared database and remembers its link
   2,000, subtasks 100 per card, comments 100 of 1,000, images 8), and the board applies the same bounds to what it
   reads — so a teammate writing an oversized doc through the API can't stall the board.
   Dates, numbers and document ids in a card are checked the same way, so a malformed card
-  can't stop the board drawing for everyone.
+  can't stop the board drawing for everyone. A backup file gets the same treatment when you
+  restore from it: every card in it is checked and clipped, and shown as text.
 - **Cursor runs a pinned release.** `setup` writes `github:…#backlog--v<version>` into
   `.cursor/mcp.json`, never a branch, so a push to `main` can't change what a teammate's
   editor starts. Release tags in this repository are protected: once pushed, a

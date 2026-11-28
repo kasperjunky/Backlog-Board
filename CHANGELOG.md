@@ -6,6 +6,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Backup and restore on the board.** *Backup ▾* in the toolbar downloads every card (the
+  archive included) as a `.json` file, and restores from one: it shows how many of the
+  file's cards are missing from the board and adds those when you confirm. It never
+  changes or removes a card that exists. A backup file is treated like anything else the
+  board reads: every card is checked, clipped and shown as text. Images stay with the
+  board they were uploaded to.
+
 ### Changed
 - **Sessions carry a short backlog note instead of the full manual.** The plugin used to
   add about 13,700 characters of instructions (roughly 3,400 tokens) to every session in

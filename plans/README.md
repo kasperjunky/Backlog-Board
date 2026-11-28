@@ -25,8 +25,8 @@ out the same day. **One plan remains open: 007.**
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale — finding fixed independently or approach abandoned)
 
-Test counts on 2026-11-28, after the fixes, the two bookkeeping tools and the guide tool: 47 mod tests,
-21 Cursor server tests, 68 board tests. Plans 001–005 quote the earlier counts
+Test counts on 2026-11-28, after the fixes, the two bookkeeping tools, the guide tool and backup/restore:
+47 mod tests, 21 Cursor server tests, 71 board tests. Plans 001–005 quote the earlier counts
 (39 / 19 / 65).
 
 ## Dependency notes
@@ -55,7 +55,8 @@ Test counts on 2026-11-28, after the fixes, the two bookkeeping tools and the gu
 1. DONE 2026-11-28 (board card #32): tools instead of hand-edited JSON. The mod now has
    `synced` and `set_board`; Claude no longer writes the backlog file. This closed the
    last window left by 002.
-2. Backup and restore: a JSON export and import next to the Markdown export.
+2. DONE 2026-11-28 (board card #33): backup and restore. *Backup ▾* on the board saves
+   every card as JSON and restores the cards missing from a board.
 3. Two-way Cursor: let Cursor's AI close a card or add a note through an outbox file
    that Claude Code applies at the next sync.
 4. GitHub Issues both ways: close the card when its issue closes; import issues.

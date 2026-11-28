@@ -745,6 +745,104 @@
   });
 
   // ---- accessibility ----
+  // ---- backup and restore ----
+  // Hand the page a backup file the way the file picker would.
+  // The test browser runs on virtual time, which a real file read does not follow, so a
+  // stand-in FileReader answers with the fed text; the page's own code path is unchanged.
+  function feedBackup(text) {
+    window.FileReader = function () { var self = this; this.readAsText = function () { setTimeout(function () { self.result = text; if (self.onload) self.onload(); }, 0); }; };
+    var inp = $("#restoreFile"), dt = new DataTransfer();
+    dt.items.add(new File([text], "backup.json", { type: "application/json" }));
+    inp.files = dt.files; inp.dispatchEvent(new Event("change"));
+  }
+  function dialog() { return $('.exp-overlay[role="dialog"]'); }
+  function dialogButton(label) { return $$(".exp-btn", dialog()).filter(function (b) { return b.textContent === label; })[0]; }
+  // The backup as text: the test page cannot save files, so the board shows it to copy.
+  async function backupText() {
+    $("#backupBtn").click(); await tick();
+    $("#backupSave").click(); await tick(60);
+    var ta = $(".exp-overlay .exp-ta"), text = ta ? ta.value : "";
+    var close = $$(".exp-overlay .exp-btn").filter(function (b) { return b.textContent === "Close"; })[0];
+    if (close) close.click();
+    await tick();
+    return text;
+  }
+  await test("Backup ▾ saves every card, the archive included, as JSON", async function () {
+    ok($("#backupMenu").hidden, "menu starts closed");
+    $("#backupBtn").click(); await tick();
+    ok(!$("#backupMenu").hidden && $("#backupBtn").getAttribute("aria-expanded") === "true", "menu opens");
+    key(document.body, "Escape"); await tick();
+    ok($("#backupMenu").hidden && $("#backupBtn").getAttribute("aria-expanded") === "false", "Esc closes the menu");
+    var b = JSON.parse(await backupText());
+    eq([b.app, b.format, b.cards.length], ["backlog-board", 1, 6], "header");
+    ok(/^\d{4}-\d{2}-\d{2}T/.test(b.exportedAt), "exportedAt: " + b.exportedAt);
+    eq(b.cards.map(function (c) { return c.id; }).sort(), ["1", "2", "3", "4", "5", "6"], "every card");
+    var one = b.cards.filter(function (c) { return c.id === "1"; })[0];
+    eq([one.name, one.priority, one.value, one.effort, one.notes, one.status], ["Alpha task", "urgent", 4, "S", "note one", "todo"], "card 1");
+    eq(b.cards.filter(function (c) { return c.status === "done"; }).length, 2, "archived cards are in it");
+    ok(!$(".exp-overlay"), "the copy box closed");
+    eq(window.__writes.length, 0, "saving a backup writes nothing");
+  });
+  await test("restoring adds the cards missing from the board and touches no card that exists", async function () {
+    var text = await backupText();
+    var docs = window.__seed(); delete docs["items/2"]; delete docs["items/6"]; docs["items/1"].name = "Alpha changed since";
+    window.__reset(docs); await tick(60);
+    eq(lane("important"), [], "card 2 is gone");
+    feedBackup(text); await tick(150);
+    ok(dialog(), "the restore dialog opened");
+    var t = dialog().textContent;
+    ok(/holds 6 cards \(4 open, 2 archived\)/.test(t), "says what the file holds: " + t);
+    ok(/2 cards are not on this board and will be added\. The 4 already here stay exactly as they are\./.test(t), "says what will happen: " + t);
+    eq(window.__writes.length, 0, "nothing is written before confirming");
+    dialogButton("Add 2 cards").click(); await tick(80);
+    eq(window.__writes.map(function (w) { return w[0] + " " + w[1]; }).sort(), ["set items/2", "set items/6"], "only the missing cards were written");
+    eq(lane("important"), ["Beta task"], "card 2 is back");
+    eq(lane("urgent")[0], "Alpha changed since", "an existing card keeps its current text");
+    ok($$(".arc-item .nm").some(function (n) { return n.textContent === "Zeta old done"; }), "the archived card is back too");
+    ok(/Added 2 cards to the board\./.test(dialog().textContent), "confirmation shown");
+    dialogButton("Close").click(); await tick();
+    ok(!dialog(), "dialog closed");
+    eq(document.activeElement && document.activeElement.id, "backupBtn", "focus returns to the Backup button");
+    // the same file again: nothing left to add
+    feedBackup(text); await tick(150);
+    ok(/already on this board, so there is nothing to add/.test(dialog().textContent), "second time: " + dialog().textContent);
+    ok(!dialogButton("Add 2 cards"), "no Add button when nothing is missing");
+    key(document.body, "Escape"); await tick();
+    ok(!dialog(), "Esc closes it");
+  });
+  await test("a restore treats the file as untrusted: wrong files refused, bad entries dropped, text stays text", async function () {
+    feedBackup("{ not json"); await tick(150);
+    ok(/not a Backlog Board backup/.test(dialog().textContent), "bad JSON refused");
+    key(document.body, "Escape"); await tick();
+    feedBackup(JSON.stringify({ app: "something-else", cards: [{ id: "x1", name: "Nope" }] })); await tick(150);
+    ok(/not a Backlog Board backup/.test(dialog().textContent), "another app's file refused");
+    key(document.body, "Escape"); await tick();
+    eq(window.__writes.length, 0, "nothing written for refused files");
+    var big = new Array(6000).join("x");
+    feedBackup(JSON.stringify({ app: "backlog-board", format: 1, exportedAt: "2026-11-20T10:00:00.000Z", cards: [
+      { id: "r1", name: "<img src=x onerror=window.__pwned=1>", notes: big, priority: "urgent", status: "todo", order: 99, link: "javascript:alert(1)", color: "red;background:url(x)", value: 1e9, addedAt: 7, finishedAt: 9, comments: [{ by: "!!", at: 1, text: "<b>hi</b>" }], subtasks: [{ text: big }], extra: { deep: true } },
+      { id: 'bad"id', name: "Bad id" }, { id: "r2" }, { id: "r1", name: "Duplicate id" }, "junk", null
+    ] })); await tick(150);
+    var t = dialog().textContent;
+    ok(/was saved on .* and holds 1 card \(1 open, 0 archived\)/.test(t), "one valid card: " + t);
+    ok(/5 entries in the file are not valid cards and are left out/.test(t), "five dropped: " + t);
+    dialogButton("Add 1 card").click(); await tick(80);
+    var w = window.__writes.filter(function (x) { return x[0] === "set" && x[1] === "items/r1"; }).pop();
+    ok(w, "the card was written");
+    eq([w[2].notes.length, w[2].color, w[2].value, w[2].addedAt, w[2].finishedAt, w[2].comments[0].by, w[2].subtasks[0].text.length, "extra" in w[2]], [2000, null, 5, "", null, null, 200, false], "cleaned before it is written");
+    var c = card("r1"); ok(c, "it renders");
+    eq($(".name", c).textContent, "<img src=x onerror=window.__pwned=1>", "the name is text");
+    eq($$("img", c).length, 0, "no markup from the file"); ok(!window.__pwned, "nothing ran");
+    eq($$(".linkchip", c).length, 0, "a javascript: link is not a link");
+    dialogButton("Close").click(); await tick();
+    // a backup from another board: its images stay behind
+    feedBackup(JSON.stringify({ app: "backlog-board", format: 1, origin: "https://another-board.example", cards: [{ id: "r3", name: "From elsewhere", images: [{ id: "0123456789abcdef0123456789abcdef" }] }] })); await tick(150);
+    ok(/comes from another board, so images attached to its cards are not included/.test(dialog().textContent), "foreign backup noted: " + dialog().textContent);
+    dialogButton("Add 1 card").click(); await tick(80);
+    eq(window.__writes.filter(function (x) { return x[0] === "set" && x[1] === "items/r3"; }).pop()[2].images, [], "its images are left behind");
+    dialogButton("Close").click(); await tick();
+    ok(!dialog(), "dialog closed");
+  });
   await test("every card and archive button has an accessible name", async function () {
     var bad = $$(".card button, .arc-item button").filter(function (b) {
       return !(b.getAttribute("aria-label") || b.textContent.replace(/[▾▸⇅✓✕↺🔗]/g, "").trim());

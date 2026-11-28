@@ -463,6 +463,7 @@
   .thememenu .th-warn { font-size: 11.5px; color: var(--urgent); padding: 0 8px 4px; line-height: 1.4; }
   .thememenu .th-note { font-size: 11.5px; color: var(--muted); padding: 2px 8px 6px; line-height: 1.4; }
   .projmenu .pempty { font-size: 12px; color: var(--muted); padding: 6px 8px; line-height: 1.45; }
+  .exp-card .exp-p { margin: 0; font-size: 13.5px; line-height: 1.5; }
 
   .exp-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); z-index: 50; }
   .exp-card { background: var(--surface); border: 1px solid var(--line-strong); border-radius: 12px; padding: 16px; width: min(640px, 100%); max-height: 80vh; display: flex; flex-direction: column; gap: 10px; box-shadow: var(--shadow); }
@@ -560,6 +561,15 @@
     <button type="button" class="clearf" id="clearFilters" hidden>Clear filters</button>
     <span class="fsummary" id="filterSummary" hidden></span>
     <button type="button" class="export" id="exportMd" title="Download a Markdown snapshot of the board">⬇ Export .md</button>
+    <div class="projwrap">
+      <button type="button" class="projbtn" id="backupBtn" aria-haspopup="true" aria-expanded="false" title="Save every card to a file, or bring cards back from one">Backup ▾</button>
+      <div class="projmenu thememenu" id="backupMenu" hidden>
+        <button type="button" class="th-opt" id="backupSave">⬇ Download a backup (.json)</button>
+        <button type="button" class="th-opt" id="backupRestore">⬆ Restore from a backup…</button>
+        <input type="file" id="restoreFile" accept="application/json,.json" aria-label="Backup file to restore from" hidden>
+        <div class="th-note">A backup holds every card, the archive included. Restoring adds the cards that are missing here and never changes a card that exists.</div>
+      </div>
+    </div>
   </div>
 
   <div class="stats" id="stats"></div>
@@ -788,6 +798,35 @@
     if (list[i] && list[i].text === s.text) return i;
     for (var k = 0; k < list.length; k++) if (list[k].text === s.text) return k;
     return -1;
+  }
+  // A stored card document as the board uses it. What is stored can be written
+  // by other people (and a backup file by anyone), so every field is checked or
+  // clipped here, and nothing downstream trusts it again.
+  function cleanItem(id, data) {
+    data = data && typeof data === "object" ? data : {};
+    return {
+      id: id,
+      name: clipText(data.name, TEXT_MAX.name) || "(untitled)",
+      priority: COLS.indexOf(data.priority) >= 0 ? data.priority : "nice",
+      value: typeof data.value === "number" && isFinite(data.value) ? Math.min(5, Math.max(0, Math.round(data.value))) : 3,
+      effort: EFFORTS.indexOf(data.effort) >= 0 ? data.effort : "M",
+      notes: clipText(data.notes, TEXT_MAX.notes),
+      collapsed: data.collapsed === true,
+      color: safeColor(data.color),
+      result: clipText(data.result, TEXT_MAX.result),
+      link: clipText(data.link, TEXT_MAX.link),
+      due: safeDate(data.due),
+      createdBy: validUserId(data.createdBy),
+      assignee: validUserId(data.assignee),
+      num: typeof data.num === "number" && data.num > 0 ? Math.floor(data.num) : 0,
+      images: cleanImages(data.images),
+      comments: cleanComments(data.comments),
+      subtasks: Array.isArray(data.subtasks) ? data.subtasks.filter(function (s) { return s && typeof s.text === "string"; }).slice(0, SUBTASKS_MAX).map(function (s) { return { text: clipText(s.text, TEXT_MAX.subtask), done: s.done === true }; }) : [],
+      status: data.status === "doing" || data.status === "done" ? data.status : "todo",
+      order: typeof data.order === "number" && isFinite(data.order) ? data.order : 0,
+      addedAt: typeof data.addedAt === "string" ? data.addedAt.slice(0, 40) : "",
+      finishedAt: typeof data.finishedAt === "string" && data.finishedAt ? data.finishedAt.slice(0, 40) : null
+    };
   }
   function byId(id) { for (var i = 0; i < state.items.length; i++) if (state.items[i].id === id) return state.items[i]; return null; }
   function active() { return state.items.filter(function (i) { return i.status !== "done"; }); }
@@ -1928,7 +1967,7 @@
     "<li><code>/backlog done #X</code> closes a card, <code>/backlog note #X …</code> adds to its note, <code>/backlog issue #X</code> turns it into a GitHub Issue (you confirm the draft first), <code>/backlog add …</code> captures without a word to Claude.</li>" +
     "</ul><h3>Finish and tidy</h3><ul>" +
     "<li><b>✓</b> moves a card to the Archive; <b>✕</b> deletes it, with <b>Undo</b> for 10 seconds. The Archive offers to clear cards finished more than 30 days ago.</li>" +
-    "<li><b>⬇ Export .md</b> saves a Markdown snapshot. <b>Projects ▾</b> jumps to your other boards; <b>🎨 Theme</b> recolors this one.</li>" +
+    "<li><b>⬇ Export .md</b> saves a Markdown snapshot. <b>Backup ▾</b> saves every card to a file, and brings back cards that went missing from one. <b>Projects ▾</b> jumps to your other boards; <b>🎨 Theme</b> recolors this one.</li>" +
     "</ul><h3>Team boards</h3><ul>" +
     "<li>Share the board from its Share menu. Teammates can add and move cards, assign them, comment, and pick their own card for Claude; <b>Mine</b> shows the cards assigned to you.</li>" +
     "<li>Only the board's owner and editors change the theme and the project list.</li>" +
@@ -1982,21 +2021,132 @@
     });
     return out.join("\n") + "\n";
   }
-  function doExport() {
-    var md = boardToMarkdown();
-    if (!(window.claude && window.claude.use)) { showExportFallback(md); return; }
+  function doExport() { saveFile("backlog.md", boardToMarkdown(), "Copy your Markdown export"); }
+  // Offer `text` as a file to save; where the viewer cannot save files, show it to copy.
+  function saveFile(filename, text, copyTitle) {
+    if (!(window.claude && window.claude.use)) { showExportFallback(text, copyTitle); return; }
     window.claude.use("downloads").then(function (dl) {
-      if (!dl) { showExportFallback(md); return; }
-      dl.save({ filename: "backlog.md", data: md }).then(function () {}, function (err) {
+      if (!dl) { showExportFallback(text, copyTitle); return; }
+      dl.save({ filename: filename, data: text }).then(function () {}, function (err) {
         if (err && err.code === "declined") return;
-        showExportFallback(md);
+        showExportFallback(text, copyTitle);
       });
-    }, function () { showExportFallback(md); });
+    }, function () { showExportFallback(text, copyTitle); });
   }
-  function showExportFallback(md) {
+
+  // ---- backup and restore ----
+  // A backup is every card as the board holds it (the archive included) in one
+  // JSON file. Restoring only ADDS the cards whose id is not on the board: it
+  // never changes or removes a card that exists, so a wrong or old file cannot
+  // damage a board. What a file holds is untrusted, like anything read from the
+  // database: every card goes through cleanItem and is shown as text.
+  var BACKUP_APP = "backlog-board", BACKUP_MAX_CARDS = 2000, BACKUP_MAX_BYTES = 5 * 1024 * 1024;
+  function plural(n, one, many) { return n + " " + (n === 1 ? one : (many || one + "s")); }
+  function boardToBackup() {
+    return JSON.stringify({
+      app: BACKUP_APP, format: 1, exportedAt: new Date().toISOString(), origin: String(location.origin || ""),
+      cards: state.items.map(snapshotOf)
+    }, null, 2) + "\n";
+  }
+  function doBackup() { saveFile("backlog-backup-" + today() + ".json", boardToBackup(), "Copy your backup, and save it as a .json file"); }
+  // { error } or { cards, when, skipped, foreign }
+  function readBackup(text) {
+    var o = null;
+    try { o = JSON.parse(text); } catch (e) { o = null; }
+    if (!o || typeof o !== "object" || o.app !== BACKUP_APP || !Array.isArray(o.cards)) return { error: "That file is not a Backlog Board backup." };
+    if (o.cards.length > BACKUP_MAX_CARDS) return { error: "That backup holds more than " + BACKUP_MAX_CARDS + " cards, which is more than one restore takes." };
+    // a backup from another board: its images live in that board's storage
+    var here = String(location.origin || ""), from = typeof o.origin === "string" ? o.origin : "";
+    var foreign = !!from && !!here && from !== "null" && here !== "null" && from !== here;
+    var cards = [], seen = {}, skipped = 0;
+    o.cards.forEach(function (raw) {
+      var id = raw && typeof raw.id === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(raw.id) ? raw.id : "";
+      if (!id || seen[id] || typeof raw.name !== "string" || !raw.name.trim()) { skipped++; return; }
+      seen[id] = true;
+      var it = cleanItem(id, raw);
+      if (foreign) it.images = [];
+      cards.push(it);
+    });
+    return { cards: cards, when: whenLabel(o.exportedAt), skipped: skipped, foreign: foreign };
+  }
+  // Add cards to the board; ids already here are left alone.
+  function restoreCards(cards) {
+    var added = [];
+    cards.forEach(function (c) { if (!byId(c.id)) { state.items.push(c); added.push(c); } });
+    render();
+    announce("Restored " + plural(added.length, "card") + " from the backup.");
+    if (!db) return added.length;
+    // a few at a time, so a large backup does not flood the database
+    var i = 0;
+    (function next() {
+      var chunk = added.slice(i, i + 20); i += 20;
+      if (!chunk.length) return;
+      Promise.all(chunk.map(function (c) { return db.doc("items/" + c.id).set(c).catch(function (e) { onWriteErr(e); }); })).then(next, next);
+    })();
+    return added.length;
+  }
+  // The restore dialog: says what the file holds and what would be added, and
+  // adds nothing until the person confirms.
+  function openRestore(text, returnTo, problem) {
+    if (document.querySelector(".exp-overlay")) return;
+    var b = problem ? { error: problem } : readBackup(text);
+    var ov = document.createElement("div"); ov.className = "exp-overlay"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "Restore from a backup");
+    var card = document.createElement("div"); card.className = "exp-card";
+    var h = document.createElement("div"); h.className = "exp-h"; h.textContent = "Restore from a backup";
+    var row = document.createElement("div"); row.className = "exp-row";
+    function done() { ov.remove(); document.removeEventListener("keydown", onKey, true); if (returnTo && returnTo.focus) returnTo.focus(); }
+    function onKey(e) { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(); } }
+    function say(lines) {
+      card.textContent = ""; row.textContent = ""; card.appendChild(h);
+      lines.forEach(function (t) { var p = document.createElement("p"); p.className = "exp-p"; p.textContent = t; card.appendChild(p); });
+      card.appendChild(row);
+    }
+    function button(label, primary, fn) {
+      var x = document.createElement("button"); x.type = "button"; x.className = "exp-btn" + (primary ? " primary" : ""); x.textContent = label;
+      x.addEventListener("click", fn); row.appendChild(x); return x;
+    }
+    var focusOn = null;
+    if (b.error) { say([b.error]); focusOn = button("Close", false, done); }
+    else {
+      var missing = b.cards.filter(function (c) { return !byId(c.id); });
+      var here = b.cards.length - missing.length;
+      var openN = b.cards.filter(function (c) { return c.status !== "done"; }).length;
+      var lines = ["This backup" + (b.when ? " was saved on " + b.when + " and" : "") + " holds " + plural(b.cards.length, "card") + " (" + openN + " open, " + (b.cards.length - openN) + " archived)."];
+      if (b.skipped) lines.push(plural(b.skipped, "entry", "entries") + " in the file " + (b.skipped === 1 ? "is not a valid card and is" : "are not valid cards and are") + " left out.");
+      if (b.foreign) lines.push("It comes from another board, so images attached to its cards are not included.");
+      if (!missing.length) {
+        lines.push("Every card in it is already on this board, so there is nothing to add.");
+        say(lines); focusOn = button("Close", false, done);
+      } else if (!state.canWrite || !me.canWrite) {
+        lines.push("This board is read-only for you, so nothing can be restored.");
+        say(lines); focusOn = button("Close", false, done);
+      } else {
+        lines.push(plural(missing.length, "card") + " " + (missing.length === 1 ? "is" : "are") + " not on this board and will be added." + (here ? " The " + here + " already here " + (here === 1 ? "stays" : "stay") + " exactly as " + (here === 1 ? "it is" : "they are") + "." : ""));
+        say(lines);
+        focusOn = button("Add " + plural(missing.length, "card"), true, function () {
+          var n = restoreCards(missing);
+          say(["Added " + plural(n, "card") + " to the board."]);
+          button("Close", false, done).focus();
+        });
+        button("Cancel", false, done);
+      }
+    }
+    ov.appendChild(card);
+    ov.addEventListener("click", function (e) { if (e.target === ov) done(); });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(ov);
+    if (focusOn) focusOn.focus();
+  }
+  // open a toolbar menu under its button, pulled left as far as needed to stay on screen
+  function placeMenu(menu) {
+    menu.style.left = "0"; menu.style.right = "auto";
+    var over = menu.getBoundingClientRect().right - (window.innerWidth - 12);
+    if (over > 0) menu.style.left = -Math.round(over) + "px";
+  }
+  function showExportFallback(md, title) {
     var ov = document.createElement("div"); ov.className = "exp-overlay";
     var card = document.createElement("div"); card.className = "exp-card";
-    var h = document.createElement("div"); h.className = "exp-h"; h.textContent = "Copy your Markdown export";
+    var h = document.createElement("div"); h.className = "exp-h"; h.textContent = title || "Copy your Markdown export";
     var ta = document.createElement("textarea"); ta.className = "exp-ta"; ta.readOnly = true; ta.value = md;
     var row = document.createElement("div"); row.className = "exp-row";
     var copy = document.createElement("button"); copy.type = "button"; copy.className = "exp-btn primary"; copy.textContent = "Copy";
@@ -2118,6 +2268,33 @@
     });
     var exp = document.getElementById("exportMd");
     if (exp) exp.addEventListener("click", function () { doExport(); });
+    var bkBtn = document.getElementById("backupBtn"), bkMenu = document.getElementById("backupMenu");
+    var bkSave = document.getElementById("backupSave"), bkRestore = document.getElementById("backupRestore"), bkFile = document.getElementById("restoreFile");
+    if (bkBtn && bkMenu) {
+      var closeBk = function () { bkMenu.hidden = true; bkBtn.setAttribute("aria-expanded", "false"); };
+      bkBtn.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var willOpen = bkMenu.hidden;
+        bkMenu.hidden = !willOpen; bkBtn.setAttribute("aria-expanded", willOpen ? "true" : "false");
+        if (willOpen) placeMenu(bkMenu);
+      });
+      document.addEventListener("click", function (ev) { if (!bkMenu.hidden && ev.target !== bkBtn && !bkMenu.contains(ev.target)) closeBk(); });
+      document.addEventListener("keydown", function (ev) { if (ev.key === "Escape" && !bkMenu.hidden) { closeBk(); bkBtn.focus(); } });
+      if (bkSave) bkSave.addEventListener("click", function () { closeBk(); doBackup(); });
+      if (bkRestore && bkFile) {
+        bkRestore.addEventListener("click", function () { closeBk(); bkFile.click(); });
+        bkFile.addEventListener("change", function () {
+          var f = bkFile.files && bkFile.files[0];
+          if (!f) return;
+          bkFile.value = "";
+          if (f.size > BACKUP_MAX_BYTES) { openRestore("", bkBtn, "That file is too big to be a backup (5 MB at most)."); return; }
+          var rd = new FileReader();
+          rd.onload = function () { openRestore(String(rd.result || ""), bkBtn); };
+          rd.onerror = function () { openRestore("", bkBtn, "That file could not be read."); };
+          rd.readAsText(f);
+        });
+      }
+    }
     var sortBtn = document.getElementById("sortToggle");
     if (sortBtn) sortBtn.addEventListener("click", function () {
       sortMode = sortMode === "score" ? "manual" : "score";
@@ -2381,30 +2558,7 @@
         clearTimeout(loadTimer);
         var items = [];
         snap.docs.forEach(function (doc) {
-          var data = doc.data() || {};
-          items.push({
-            id: doc.id,
-            name: clipText(data.name, TEXT_MAX.name) || "(untitled)",
-            priority: COLS.indexOf(data.priority) >= 0 ? data.priority : "nice",
-            value: typeof data.value === "number" && isFinite(data.value) ? Math.min(5, Math.max(0, Math.round(data.value))) : 3,
-            effort: EFFORTS.indexOf(data.effort) >= 0 ? data.effort : "M",
-            notes: clipText(data.notes, TEXT_MAX.notes),
-            collapsed: data.collapsed === true,
-            color: safeColor(data.color),
-            result: clipText(data.result, TEXT_MAX.result),
-            link: clipText(data.link, TEXT_MAX.link),
-            due: safeDate(data.due),
-            createdBy: validUserId(data.createdBy),
-            assignee: validUserId(data.assignee),
-            num: typeof data.num === "number" && data.num > 0 ? Math.floor(data.num) : 0,
-            images: cleanImages(data.images),
-            comments: cleanComments(data.comments),
-            subtasks: Array.isArray(data.subtasks) ? data.subtasks.filter(function (s) { return s && typeof s.text === "string"; }).slice(0, SUBTASKS_MAX).map(function (s) { return { text: clipText(s.text, TEXT_MAX.subtask), done: s.done === true }; }) : [],
-            status: data.status === "doing" || data.status === "done" ? data.status : "todo",
-            order: typeof data.order === "number" && isFinite(data.order) ? data.order : 0,
-            addedAt: typeof data.addedAt === "string" ? data.addedAt.slice(0, 40) : "",
-            finishedAt: typeof data.finishedAt === "string" && data.finishedAt ? data.finishedAt.slice(0, 40) : null
-          });
+          items.push(cleanItem(doc.id, doc.data()));
         });
         if (!bannerEl.hidden && snap.metadata && !snap.metadata.fromCache) banner("");
         // mid-drag: keep the newest snapshot and apply it on drop, so no update is lost
