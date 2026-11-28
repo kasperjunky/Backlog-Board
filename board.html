@@ -158,6 +158,11 @@
     margin: 0;
     text-wrap: balance;
   }
+  .title h1.editable { cursor: text; }
+  .title h1 .nameinput { font: inherit; color: inherit; letter-spacing: inherit; background: transparent; border: 0; border-bottom: 2px solid currentColor; border-radius: 0; padding: 0; margin: 0; width: 100%; min-width: 0; max-width: 22ch; }
+  .renamebtn { font: inherit; font-size: 15px; line-height: 1; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; cursor: pointer; opacity: .55; }
+  .renamebtn:hover, .renamebtn:focus-visible { opacity: 1; border-color: currentColor; }
+  .namehint { font-size: 13px; opacity: .8; margin: 2px 0 0; }
   .title p { margin: 0; color: var(--muted); font-size: 14px; }
   .titlerow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .mintoggle { font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); background: transparent; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
@@ -517,10 +522,12 @@
   <header class="top">
     <div class="title">
       <div class="titlerow">
-        <h1>Backlog Board</h1>
+        <h1 id="boardName">Backlog Board</h1>
+        <button type="button" class="renamebtn" id="renameBtn" hidden title="Rename this board" aria-label="Rename this board">✎</button>
         <button type="button" class="mintoggle" id="controlsToggle" aria-expanded="true" aria-controls="toolbar stats" title="Hide the intro, toolbar and stats">Hide controls <span class="mt-caret" aria-hidden="true">▴</span></button>
         <button type="button" class="helpbtn" id="helpBtn" aria-haspopup="dialog" title="How to work with the board">? Help</button>
       </div>
+      <p class="namehint" id="nameHint" role="status" hidden></p>
       <p>Drag to reorder or move between lanes. Click a name, note, value, effort or status to edit — the <b>▾</b> collapses a card and the swatch recolors it. Hit <b>▶ Work on this</b> to hand a card to Claude.</p>
     </div>
     <div class="legend" aria-hidden="true">
@@ -1323,6 +1330,57 @@
   var moverId = null;   // the card whose Move row is open (survives re-renders)
   var refocus = null;   // { id, act }: what to focus after the next render
   function canReorder() { return !filterActive() && sortMode !== "score"; }
+  // ---- the board's name: the heading, saved on the board (meta/board) so
+  // every viewer sees it. Owner and Editors can change it. The name in
+  // Claude's list of artifacts is the page's <title>, which only a republish
+  // changes: the hint after a rename says how.
+  var BOARD_NAME_DEFAULT = "Backlog Board", BOARD_NAME_MAX = 60;
+  var boardName = BOARD_NAME_DEFAULT, nameEditing = false, nameHintTimer = null;
+  function cleanBoardName(v) { return typeof v === "string" ? clipText(v.replace(/\s+/g, " ").trim(), BOARD_NAME_MAX) : ""; }
+  function canRename() { return !!(db && state.canWrite && me.canWrite && me.canEdit); }
+  function renderBoardName() {
+    var h = document.getElementById("boardName"), b = document.getElementById("renameBtn");
+    if (!h || nameEditing) return;
+    h.textContent = boardName;
+    var ok = canRename();
+    h.className = ok ? "editable" : "";
+    if (ok) h.title = "Click to rename this board"; else h.removeAttribute("title");
+    if (b) b.hidden = !ok;
+  }
+  function showNameHint(msg) {
+    var p = document.getElementById("nameHint"); if (!p) return;
+    clearTimeout(nameHintTimer);
+    p.textContent = msg; p.hidden = !msg;
+    if (msg) nameHintTimer = setTimeout(function () { p.hidden = true; }, 20000);
+  }
+  function editBoardName() {
+    var h = document.getElementById("boardName");
+    if (!h || nameEditing || !canRename()) return;
+    nameEditing = true;
+    var inp = document.createElement("input"); inp.type = "text"; inp.className = "nameinput"; inp.maxLength = BOARD_NAME_MAX; inp.value = boardName; inp.setAttribute("aria-label", "Board name");
+    h.textContent = ""; h.appendChild(inp); inp.focus(); inp.select();
+    var done = false;
+    function finish(save) {
+      if (done) return; done = true; nameEditing = false;
+      var v = cleanBoardName(inp.value) || BOARD_NAME_DEFAULT;
+      if (save && v !== boardName && canRename()) {
+        boardName = v;
+        db.doc("meta/board").set({ name: v, updatedAt: today() }).then(function () {
+          showNameHint("Saved. To see this name in Claude’s list of artifacts too, tell Claude “rename the board”.");
+        }, function () { showNameHint("Couldn’t save the name — only the board’s owner and Editors can rename it."); });
+        announce("Board renamed to “" + v + "”.");
+      }
+      renderBoardName();
+      var b = document.getElementById("renameBtn"); if (save && b && !b.hidden) b.focus();
+    }
+    inp.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); finish(true); }
+      else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+    });
+    inp.addEventListener("blur", function () { finish(true); });
+  }
+  document.getElementById("boardName").addEventListener("click", function (e) { if (e.target === this) editBoardName(); });
+  document.getElementById("renameBtn").addEventListener("click", editBoardName);
   function announce(msg) { var lr = document.getElementById("liveRegion"); if (lr) { lr.textContent = ""; setTimeout(function () { lr.textContent = msg; }, 30); } }
   // Lay `ids` out as lane `col` in that order; persist only what changed.
   function applyLane(col, ids) {
@@ -1967,7 +2025,7 @@
     "<li><code>/backlog done #X</code> closes a card, <code>/backlog note #X …</code> adds to its note, <code>/backlog issue #X</code> turns it into a GitHub Issue (you confirm the draft first), <code>/backlog issues</code> closes the cards whose issue was closed and offers the repo's open issues as cards, <code>/backlog add …</code> captures without a word to Claude.</li>" +
     "</ul><h3>Finish and tidy</h3><ul>" +
     "<li><b>✓</b> moves a card to the Archive; <b>✕</b> deletes it, with <b>Undo</b> for 10 seconds. The Archive offers to clear cards finished more than 30 days ago.</li>" +
-    "<li><b>⬇ Export .md</b> saves a Markdown snapshot. <b>Backup ▾</b> saves every card to a file, and brings back cards that went missing from one. <b>Projects ▾</b> jumps to your other boards; <b>🎨 Theme</b> recolors this one.</li>" +
+    "<li><b>⬇ Export .md</b> saves a Markdown snapshot. <b>Backup ▾</b> saves every card to a file, and brings back cards that went missing from one. Click the board’s heading (or <b>✎</b>) to give it its own name, then tell Claude “rename the board” so Claude’s list of artifacts shows it too. <b>Projects ▾</b> jumps to your other boards; <b>🎨 Theme</b> recolors this one.</li>" +
     "</ul><h3>Team boards</h3><ul>" +
     "<li>Share the board from its Share menu. Teammates can add and move cards, assign them, comment, and pick their own card for Claude; <b>Mine</b> shows the cards assigned to you.</li>" +
     "<li>Only the board's owner and editors change the theme and the project list.</li>" +
@@ -1995,7 +2053,7 @@
 
   // ---- export to markdown ----
   function boardToMarkdown() {
-    var out = ["# Backlog Board", "", "_Exported " + today() + "_", ""];
+    var out = ["# " + boardName, "", "_Exported " + today() + "_", ""];
     COLS.forEach(function (col) {
       var items = inCol(col);
       out.push("## " + PRIORITY_LABEL[col] + " (" + items.length + ")", "");
@@ -2534,6 +2592,7 @@
         userApi = u; if (!u) return;
         return u.me().then(function (m) {
           me.id = validUserId(m && m.id); me.isOwner = !!(m && m.isOwner); me.canEdit = !!(m && m.canEdit);
+          renderBoardName();
           if (u.can) u.can("data.write").then(function (w) { if (w === false) me.canWrite = false; else ensureNumbers(); }, function () {});
           if (me.id) {
             // Claude writes as this person but can't look up their id, so the
@@ -2549,6 +2608,11 @@
           renderThemeMenu(); renderRemote();
         });
       }).catch(function () {});
+      db.doc("meta/board").onSnapshot(function (doc) {
+        var bd = doc && doc.data ? doc.data() : null;
+        boardName = cleanBoardName(bd && bd.name) || BOARD_NAME_DEFAULT;
+        renderBoardName();
+      }, function () {});
       db.doc("meta/team").onSnapshot(function (doc) {
         var td = doc && doc.data ? doc.data() : null;
         teamFlag = !!(td && td.enabled === true);

@@ -854,6 +854,50 @@
     ok(r.width >= 24 && r.height >= 24, "dot target " + r.width + "x" + r.height);
   });
 
+  await test("the heading shows the board's saved name, as text", async function () {
+    eq($("#boardName").textContent, "Backlog Board", "default name");
+    window.__remote("meta/board", { name: "  YummiSave   Backlog <img src=x onerror=alert(1)> " }); await tick(60);
+    eq($("#boardName").textContent, "YummiSave Backlog <img src=x onerror=alert(1)>", "shown as text, spaces collapsed");
+    eq($$("#boardName img").length, 0, "no markup from the name");
+    window.__remote("meta/board", { name: new Array(200).join("x") }); await tick(60);
+    ok($("#boardName").textContent.length <= 60, "clipped to 60: " + $("#boardName").textContent.length);
+    window.__remote("meta/board", { name: 42 }); await tick(60);
+    eq($("#boardName").textContent, "Backlog Board", "a non-text name falls back to the default");
+  });
+  await test("an editor renames the board from its heading, and is told how Claude's list follows", async function () {
+    window.__remote("meta/board", { name: "Backlog Board" }); await tick(60);
+    window.__writes.length = 0;
+    ok(!$("#renameBtn").hidden, "the rename button is offered");
+    $("#renameBtn").click(); await tick();
+    var inp = $("#boardName input"); ok(inp, "the heading turns into a field");
+    eq(inp.value, "Backlog Board", "holding the current name");
+    inp.value = "  Gamification   Backlog ";
+    inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await tick(60);
+    eq($("#boardName").textContent, "Gamification Backlog", "the heading shows the new name");
+    var w = window.__writes.filter(function (x) { return x[1] === "meta/board"; });
+    eq(w.length, 1, "one write"); eq([w[0][0], w[0][2].name], ["set", "Gamification Backlog"]);
+    ok(!$("#nameHint").hidden && /rename the board/.test($("#nameHint").textContent), "hint: " + $("#nameHint").textContent);
+    // Escape leaves the name alone; an emptied field goes back to the default
+    window.__writes.length = 0;
+    $("#boardName").click(); await tick();
+    inp = $("#boardName input"); inp.value = "Something else";
+    inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); await tick(60);
+    eq($("#boardName").textContent, "Gamification Backlog", "Escape cancels");
+    eq(window.__writes.filter(function (x) { return x[1] === "meta/board"; }).length, 0, "no write on cancel");
+    $("#renameBtn").click(); await tick();
+    inp = $("#boardName input"); inp.value = "   ";
+    inp.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); await tick(60);
+    eq($("#boardName").textContent, "Backlog Board", "an empty name is the default");
+  });
+  await test("the Markdown export is headed with the board's name", async function () {
+    window.__remote("meta/board", { name: "YummiSave Backlog" }); await tick(60);
+    $("#exportMd").click(); await tick(80);
+    var ta = $(".exp-ta"); ok(ta, "the export fallback shows the Markdown");
+    eq(ta.value.split("\n")[0], "# YummiSave Backlog", "first line");
+    $$(".exp-btn").filter(function (b) { return b.textContent === "Close"; })[0].click(); await tick();
+    window.__remote("meta/board", { name: "Backlog Board" }); await tick(60);
+  });
+
   var pre = document.createElement("pre"); pre.id = "test-results"; pre.hidden = true;
   pre.textContent = JSON.stringify(results);
   document.body.appendChild(pre);

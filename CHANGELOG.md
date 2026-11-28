@@ -6,6 +6,16 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-11-28
+
+### Added
+- **Boards have their own names.** With several projects, every board was called *Backlog
+  Board* in Claude's list of artifacts. A new board is now named *<project folder> Backlog*.
+  On the page, the owner and Editors can click the heading (or ✎) to rename it, and
+  `/backlog name <name>` (or "rename the board to …") renames it on the page and in
+  Claude's list at once. A board update keeps the name. The Markdown export is headed
+  with it.
+
 ## [0.13.0] - 2026-11-28
 
 ### Added
@@ -226,6 +236,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.14.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.14.0
 [0.13.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.13.0
 [0.12.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.12.0
 [0.11.3]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.11.3

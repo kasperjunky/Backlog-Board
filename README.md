@@ -99,6 +99,7 @@ its first line what they show.
 | `/backlog issues` | Syncs with this repo's GitHub Issues at Claude's next message, both ways: a card whose linked issue was closed is closed (with *GitHub issue #N closed* as its ✓ line), and the repo's open issues that aren't on the board yet are listed for you to pick which become cards. Needs the `gh` CLI, logged in. |
 | `/backlog use` | Shows which board this project uses. `/backlog use repo` joins the team board linked in the repo, `/backlog use <board link>` uses any shared board, `/backlog use own` goes back to your own. |
 | `/backlog team` | Makes this project's board the repo's team board (see [Team boards](#team-boards)). |
+| `/backlog name <name>` | Renames this project's board, at Claude's next message: the heading on the page and the name in Claude's list of artifacts (one publish to approve). Saying *"rename the board to …"* does the same. |
 | `/backlog help` | Lists the commands. |
 
 ### A tour of the board
@@ -172,6 +173,11 @@ shows a bar at the top; tell Claude *"start my backlog pick"*. **Clear** un-pick
 - **Sort: Manual / Quick wins ★** — *Quick wins* orders each lane by value ÷ effort (S counts
   1, M 2, L 3, XL 4). Cards scoring 2.5 or more get a ★ either way.
 - **⬇ Export .md** — downloads the whole board as `backlog.md` (or shows it to copy).
+- **The board's name** — a new board is called *<project folder> Backlog*, so the boards of
+  several projects can be told apart in Claude's list of artifacts. Click the heading (or
+  **✎**) to rename it on the page; the owner and Editors can. Claude's list shows the
+  page's title, which only a republish changes, so after renaming on the page tell Claude
+  *"rename the board"* — or do both at once with `/backlog name <name>`.
 - **Backup ▾** — *Download a backup* saves every card, the archive included, as one
   `.json` file. *Restore from a backup…* reads such a file, tells you how many of its
   cards are missing from the board, and adds those when you confirm. It never changes or
@@ -303,7 +309,7 @@ them out; say *"show backlog"* there).
 newer installed (no Claude Code needed for this part):
 
 ```
-npx -y github:kasperjunky/Backlog-Board#backlog--v0.13.0 setup
+npx -y github:kasperjunky/Backlog-Board#backlog--v0.14.0 setup
 ```
 
 That writes two files into the project's `.cursor/` folder (keeping anything already there):
@@ -317,7 +323,7 @@ That writes two files into the project's `.cursor/` folder (keeping anything alr
     "mcpServers": {
       "backlog": {
         "command": "npx",
-        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.13.0", "--project", "${workspaceFolder}"]
+        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.14.0", "--project", "${workspaceFolder}"]
       }
     }
   }
