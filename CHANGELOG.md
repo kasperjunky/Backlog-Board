@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.11.3] - 2026-11-28
+
 ### Fixed
 - **A capture from Cursor no longer makes Claude Code ask to republish the board.** The
   Cursor server wrote the backlog file back without the fields it didn't know (the board's
@@ -185,6 +187,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.11.3]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.11.3
 [0.11.2]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.11.2
 [0.11.1]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.11.1
 [0.11.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.11.0
