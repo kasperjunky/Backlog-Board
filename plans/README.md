@@ -7,7 +7,7 @@ before starting, honor its STOP conditions, and update your row when done.
 Plans 001–006 and 008 were carried out directly on 2026-11-28 (commit `a90c9c8`, released
 as 0.11.3); their rows are DONE. The plan files 001–005 are kept as the record of
 what was changed and why (006 and 008 were fixed without a plan file). 009 was carried
-out the same day. **One plan remains open: 007.**
+out the same day. 007 (a design step) was done the same day too: **no plan remains open.**
 
 ## Execution order & status
 
@@ -21,7 +21,7 @@ out the same day. **One plan remains open: 007.**
 | 006 | CI runs the leak scan, read-only token, pinned versions; pre-push runs mod tests | P2 | S | — | DONE (no plan file) |
 | 008 | The stored board link must be one plain https link | P3 | S | 001 | DONE (no plan file) |
 | 009 | Short per-session note; procedures from a `guide` tool | P2 | M | — | DONE 2026-11-28 (board card #31); needs the owner's live check that Claude calls the guide |
-| 007 | Design: tamper-proof comment and card authorship | P3 | M (design), L (build) | — | TODO — the README limit and Claude's wording are DONE; the design is open |
+| 007 | Design: tamper-proof comment and card authorship | P3 | M (design), L (build) | — | DONE 2026-11-28 (board card #36): `docs/design/comment-authorship.md`. Recommends not building now; option A if a team needs it |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale — finding fixed independently or approach abandoned)
 
@@ -35,7 +35,7 @@ Test counts on 2026-11-28, after the fixes, the two bookkeeping tools, the guide
 - 008 followed 001 because both edit the same function (`normalizeFile`) in two files.
 - 009 has no hard dependency, but it moves the paragraphs that 002 reworded; it was
   written against the tree that already contains 002.
-- 007 is a design step. Building what it recommends would be a new plan.
+- 007 was a design step. It recommends not building; a build of its option A would be a new plan.
 - 003 and 004 changed `board.html`, so the page fingerprint changed: after the next
   release, each person's own board is republished once at their next conversation.
 
