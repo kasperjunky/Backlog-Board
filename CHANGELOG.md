@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-11-28
+
 ### Added
 - **GitHub Issues, both ways.** `/backlog issues` (or "sync issues") closes the cards whose
   linked issue was closed, and lists the repo's open issues that aren't on the board so you
@@ -224,6 +226,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.13.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.13.0
 [0.12.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.12.0
 [0.11.3]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.11.3
 [0.11.2]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.11.2
