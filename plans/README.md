@@ -25,8 +25,9 @@ open: 007 and 009.**
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale — finding fixed independently or approach abandoned)
 
-Test counts after the 2026-11-28 fixes: 43 mod tests, 21 Cursor server tests, 68 board
-tests. Plans 001–005 quote the earlier counts (39 / 19 / 65).
+Test counts on 2026-11-28, after the fixes and the two bookkeeping tools: 46 mod tests,
+21 Cursor server tests, 68 board tests. Plans 001–005 quote the earlier counts
+(39 / 19 / 65).
 
 ## Dependency notes
 
@@ -50,9 +51,9 @@ tests. Plans 001–005 quote the earlier counts (39 / 19 / 65).
 
 ## Direction (feature ideas raised by the audit, not planned)
 
-1. Tools instead of hand-edited JSON: let the mod do the file bookkeeping for sync and
-   board creation ("mark synced", "set board link"). Fixes the last window in 002 and
-   shrinks 009 for real.
+1. DONE 2026-11-28 (board card #32): tools instead of hand-edited JSON. The mod now has
+   `synced` and `set_board`; Claude no longer writes the backlog file. This closed the
+   last window left by 002.
 2. Backup and restore: a JSON export and import next to the Markdown export.
 3. Two-way Cursor: let Cursor's AI close a card or add a note through an outbox file
    that Claude Code applies at the next sync.

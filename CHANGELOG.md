@@ -6,6 +6,15 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- **The plugin keeps its own backlog file.** Claude used to finish a sync, and record a
+  new or updated board, by rewriting `~/.claude/backlogs/<project>.json` itself. Two new
+  tools do that inside the plugin instead: `synced` takes exactly the synced items off
+  the inbox (a capture that lands meanwhile can no longer be lost), and `set_board` saves
+  the board's link and page stamp.
+- **A second board can't quietly replace a project's board.** `set_board` accepts only a
+  claude.ai artifact link and refuses to swap an existing board unless you asked for it.
+
 ## [0.11.3] - 2026-11-28
 
 ### Fixed

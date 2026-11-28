@@ -344,8 +344,9 @@ and a team board linked in the repo is only mentioned, never used without `/back
 ## How it works
 
 The plugin is a hooks module. On session start it registers an `add` tool (how captures
-are filed) and a `/backlog` command, and it tells Claude where your private backlog file
-lives and how to sync captures onto your board. The board UI ships with the plugin
+are filed), two bookkeeping tools (`synced` and `set_board`, so the plugin itself keeps
+your backlog file and Claude never edits it by hand) and a `/backlog` command, and it
+tells Claude where your private backlog file lives and how to sync captures onto your board. The board UI ships with the plugin
 (`board.html`); the first time you say "show backlog" in a project, Claude publishes it as
 a private claude.ai Artifact with a small shared database and remembers its link.
 

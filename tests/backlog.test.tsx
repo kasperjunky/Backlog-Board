@@ -279,14 +279,90 @@ test('fields this version does not know survive a save', async ($: any, on: any)
   expect(f.inbox.length).toBe(1)
 })
 
-test('a sync removes only the items it drained from the inbox', async ($: any, on: any) => {
+test('Claude is told to finish a sync and save a board through the tools, never by writing the file', async ($: any, on: any) => {
   wire(on)
   await $.session.start({ cwd: '/proj71', surface: 'desktop', isInteractive: true })
   const ctx = await contextText($, on)
   expect(ctx).not.toMatch(/set inbox to \[\]/)
-  expect(ctx).toMatch(/read the data file AGAIN/)
-  expect(ctx).toMatch(/leave every other inbox item where it is/)
-  expect(ctx).toMatch(/Never write back the copy you read before the batch/)
+  expect(ctx).not.toMatch(/write the file back|in the data file \(read it/)
+  expect(ctx).toMatch(/read it only, never write it/)
+  expect(ctx).toMatch(/call mcp__backlog__synced with \{ ids: \[the inbox ids you just wrote\] \}/)
+  expect(ctx).toMatch(/Do not write the data file yourself/)
+  expect(ctx).toMatch(/own board call mcp__backlog__set_board with \{ pageCurrent: true \}/)
+})
+
+test('the synced tool takes exactly the drained items off the inbox, keeping later captures', async ($: any, on: any) => {
+  const files = wire(on)
+  await $.session.start({ cwd: '/proj80', surface: 'desktop', isInteractive: true })
+  setBoard(files, { boardUrl: 'https://claude.ai/artifact/Board80abc' })
+  await $.tool.call({ tool: 'mcp__backlog__add', name: 'Write the changelog' })
+  await $.tool.call({ tool: 'mcp__backlog__add', name: 'Record a demo video' })
+  const [a, b] = readFile(files).inbox
+  // Claude wrote both to the board; meanwhile a third capture landed
+  await $.tool.call({ tool: 'mcp__backlog__add', name: 'Email the beta testers' })
+  const r = await $.tool.call({ tool: 'mcp__backlog__synced', ids: [a.id, b.id] })
+  expect((r as any).result).toMatch(/Marked 2 items as on the board: #\d+ "Write the changelog", #\d+ "Record a demo video"\. 1 item is still waiting in the inbox: #\d+\./)
+  const f = readFile(files)
+  expect(f.inbox.map((i: any) => i.name)).toEqual(['Email the beta testers'])
+  expect(f.known).toEqual(['writethechangelog', 'recordademovideo'])
+  expect(f.knownNames).toEqual(['Write the changelog', 'Record a demo video'])
+  expect(f.boardUrl).toBe('https://claude.ai/artifact/Board80abc')
+  expect(statusText(files)).toMatch(/1 backlog item not on the board yet/)
+  // asking again, or for ids that were never captured, changes nothing
+  const again = await $.tool.call({ tool: 'mcp__backlog__synced', ids: [a.id, 999] })
+  expect((again as any).result).toMatch(/Nothing marked: none of those ids is in the inbox/)
+  expect(readFile(files).inbox.length).toBe(1)
+  const none = await $.tool.call({ tool: 'mcp__backlog__synced', ids: [] })
+  expect((none as any).result).toMatch(/Nothing marked: give the inbox ids/)
+  // a drained name is now known: capturing it again is refused
+  const dup = await $.tool.call({ tool: 'mcp__backlog__add', name: 'write the CHANGELOG' })
+  expect((dup as any).result).toMatch(/already on your backlog board/i)
+  // the last one, given the way a person would write it
+  const last = await $.tool.call({ tool: 'mcp__backlog__synced', ids: ['#' + readFile(files).inbox[0].id] })
+  expect((last as any).result).toMatch(/Marked 1 item as on the board: #\d+ "Email the beta testers"\. The inbox is empty\./)
+  expect(statusText(files)).toBeUndefined()
+})
+
+test('the set_board tool saves the board link and the page stamp, and guards an existing board', async ($: any, on: any) => {
+  const files = wire(on)
+  await $.session.start({ cwd: '/proj81', surface: 'desktop', isInteractive: true })
+  files[templatePath(files)] = '<title>Backlog Board</title><p>page v1</p>'
+  await $.session.start({ cwd: '/proj81', surface: 'desktop', isInteractive: true })
+  const call = (input: Record<string, unknown>) => $.tool.call({ tool: 'mcp__backlog__set_board', ...input }).then((r: any) => String(r.result))
+  expect(await call({})).toMatch(/Nothing saved: pass boardUrl/)
+  expect(await call({ pageCurrent: true })).toMatch(/Not saved: there is no board link yet/)
+  expect(await call({ boardUrl: 'https://example.com/artifact/Board81abc' })).toMatch(/Not saved: boardUrl must be the board’s claude\.ai artifact link/)
+  expect(readFile(files).boardUrl).toBe(null)
+  // a new board: link and stamp in one call
+  expect(await call({ boardUrl: 'https://claude.ai/artifact/Board81abc', pageCurrent: true })).toMatch(/^Saved for this project: board link https:\/\/claude\.ai\/artifact\/Board81abc, page stamp [0-9a-f]{8}\.$/)
+  const f = readFile(files)
+  expect(f.boardUrl).toBe('https://claude.ai/artifact/Board81abc')
+  expect(f.boardTemplate).toMatch(/^[0-9a-f]{8}$/)
+  expect(await contextText($, on)).not.toMatch(/BOARD UPDATE DUE/)
+  // a second board cannot take over silently (a board created by mistake)
+  expect(await call({ boardUrl: 'https://claude.ai/artifact/Stray81xyz' })).toMatch(/Not saved: this project already has its own board \(https:\/\/claude\.ai\/artifact\/Board81abc\)/)
+  expect(readFile(files).boardUrl).toBe('https://claude.ai/artifact/Board81abc')
+  // …unless the user asked for it; the new board's page is unknown until stamped
+  expect(await call({ boardUrl: 'https://claude.ai/artifact/Other81xyz', replace: true })).toMatch(/^Saved for this project: board link https:\/\/claude\.ai\/artifact\/Other81xyz\.$/)
+  expect(readFile(files).boardTemplate).toBe(null)
+  expect(await contextText($, on)).toMatch(/BOARD UPDATE DUE/)
+  expect(await call({ pageCurrent: true })).toMatch(/^Saved for this project: page stamp [0-9a-f]{8}\.$/)
+  expect(await contextText($, on)).not.toMatch(/BOARD UPDATE DUE/)
+})
+
+test('the bookkeeping tools refuse without a project folder or with a damaged file', async ($: any, on: any) => {
+  const files = wire(on)
+  await $.session.start({ cwd: 'C:/Users/test/.claude/spares/spare-tools1', surface: 'desktop', isInteractive: true })
+  const spare = await $.tool.call({ tool: 'mcp__backlog__synced', ids: [1] })
+  expect((spare as any).result).toMatch(/Nothing saved: this session has no project folder yet/)
+  moveSession(files, '/proj82')
+  await $.tool.call({ tool: 'mcp__backlog__add', name: 'Something to keep' })
+  const path = backlogPath(files)
+  files[path] = '{"inbox": [ BROKEN'
+  files[path + '.bak'] = '{"inbox": [ BROKEN'
+  const r = await $.tool.call({ tool: 'mcp__backlog__set_board', boardUrl: 'https://claude.ai/artifact/Board82abc' })
+  expect((r as any).result).toMatch(/Nothing saved: the backlog file .* could not be parsed/)
+  expect(files[path]).toBe('{"inbox": [ BROKEN')
 })
 
 test('a stored board link that is not one plain https link is dropped, never repeated to Claude', async ($: any, on: any) => {
@@ -477,12 +553,14 @@ test('a board published from an older page is flagged until its stamp matches th
   expect(statusText(files)).toMatch(/older than this plugin — Claude updates it at your next message/)
   const ctx = await contextText($, on)
   expect(ctx).toMatch(/BOARD UPDATE DUE: .*its stamp is missing; this plugin ships [0-9a-f]{8}/)
-  expect(ctx).toMatch(/do UPGRADE AN OLDER BOARD on it, then set boardTemplate = "[0-9a-f]{8}"/)
+  expect(ctx).toMatch(/do UPGRADE AN OLDER BOARD on it, then call mcp__backlog__set_board with \{ pageCurrent: true \}/)
   expect(ctx).toMatch(/boardUrl, useBoardUrl, boardTemplate \}/)
-  expect(ctx).toMatch(/save the new artifact URL into boardUrl and boardTemplate = "[0-9a-f]{8}"/)
+  expect(ctx).toMatch(/call mcp__backlog__set_board with \{ boardUrl: the new artifact URL, pageCurrent: true \}/)
   const hash = (ctx.match(/this plugin ships ([0-9a-f]{8})/) as RegExpMatchArray)[1]
-  // the stamp Claude writes after the republish silences it
-  files[path] = JSON.stringify(Object.assign(readFile(files), { boardTemplate: hash }))
+  // the stamp Claude sets after the republish (through the tool) silences it
+  const stamped = await $.tool.call({ tool: 'mcp__backlog__set_board', pageCurrent: true })
+  expect((stamped as any).result).toBe('Saved for this project: page stamp ' + hash + '.')
+  expect(readFile(files).boardTemplate).toBe(hash)
   await $.session.start({ cwd: '/proj40', surface: 'desktop', isInteractive: true })
   expect(statusText(files)).toBeUndefined()
   expect(await contextText($, on)).not.toMatch(/BOARD UPDATE DUE/)

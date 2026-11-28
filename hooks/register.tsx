@@ -90,6 +90,43 @@ export const register: Register = on => {
         required: ['name'],
       },
     })
+    await $.tool.register({
+      name: 'synced',
+      description:
+        'Record that inbox items are now on the board. Call it right after you wrote ' +
+        'them to the board (the DRAIN), with their inbox ids: it takes exactly those ' +
+        'off the inbox and remembers their names so they are not captured twice. ' +
+        'Never edit the backlog data file yourself.',
+      isDeferred: false,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          ids: {
+            type: 'array',
+            items: { type: 'integer' },
+            description: 'The inbox ids (the #ids the add tool gave), not the numbers the cards got on the board.',
+          },
+        },
+        required: ['ids'],
+      },
+    })
+    await $.tool.register({
+      name: 'set_board',
+      description:
+        'Save this project’s own board in the backlog data file after you published ' +
+        'or republished it. boardUrl: the board’s claude.ai artifact link (after ' +
+        'creating it). pageCurrent: true once the board runs the page this plugin ' +
+        'ships (after creating or upgrading it). Never edit the data file yourself.',
+      isDeferred: false,
+      inputSchema: {
+        type: 'object',
+        properties: {
+          boardUrl: { type: 'string', description: 'https://claude.ai/artifact/… of the board you just created.' },
+          pageCurrent: { type: 'boolean', description: 'true: the board now runs this plugin’s page (stops the update reminder).' },
+          replace: { type: 'boolean', description: 'true only when the user asked to replace the project’s existing own board with boardUrl.' },
+        },
+      },
+    })
 
     await $.command.register({
       name: 'backlog',
@@ -124,9 +161,9 @@ export const register: Register = on => {
           ? 'BOARD UPDATE DUE: the BOARD was published from an older copy of the board page ' +
             '(its stamp is ' + (file.boardTemplate ? JSON.stringify(file.boardTemplate) : 'missing') + '; this plugin ships ' + templateHash + '). ' +
             'At your next turn, before any DRAIN, SHOW / OPEN or pick, do UPGRADE AN OLDER BOARD on it, ' +
-            'then set boardTemplate = ' + JSON.stringify(templateHash) + ' in the data file (read it, change that one field, write it back) ' +
+            'then call mcp__backlog__set_board with { pageCurrent: true } ' +
             'and tell the user in one line that the board was updated. If the publish is refused (permission denied, or the user is not an ' +
-            'Editor of the board), tell the user once, still write that boardTemplate value so this is not repeated, and go on; ' +
+            'Editor of the board), tell the user once, still make that set_board call so this is not repeated, and go on; ' +
             '"upgrade my board" tries again.\n'
           : '') +
         (file && !file.welcomed && !boardOf(file)
@@ -184,7 +221,8 @@ export const register: Register = on => {
         'capture). Do not capture the task currently being worked on, and do not ' +
         'mention the backlog unless the user brings it up or an item was added.\n' +
         'DRAIN (moving captures onto the BOARD): read the data file — it is { nextId, ' +
-        'known, knownNames, inbox, boardUrl, useBoardUrl, boardTemplate }. Item ids on the board come ' +
+        'known, knownNames, inbox, boardUrl, useBoardUrl, boardTemplate }; read it only, never write it ' +
+        '(the mod keeps it, through its tools). Item ids on the board come ' +
         'from the counter doc `counters/items` = { next } in the board’s artifact ' +
         'database (shared by everyone who uses the board, and by the board itself for ' +
         'cards added there): read it; if it does not exist, start at 1 + the highest ' +
@@ -201,19 +239,16 @@ export const register: Register = on => {
         'addedAt, finishedAt:null, and createdBy ' +
         '= the `id` in the doc `data/users/me` → `whoami` (read it once; omit createdBy ' +
         'if it does not exist — it appears after the user first opens the board). ' +
-        'Then read the data file AGAIN (a capture from another session or from Cursor may ' +
-        'have landed while you worked) and change only this in the fresh copy: remove from ' +
-        'inbox the items you just wrote to the board (match each by its inbox id and name; ' +
-        'leave every other inbox item where it is), append each drained item’s normalized name ' +
-        '(lowercased, non-alphanumerics removed) to `known` and its original name to ' +
-        '`knownNames`, keep every other field as it is, and write the file back. Never write ' +
-        'back the copy you read before the batch.\n' +
+        'Then call mcp__backlog__synced with { ids: [the inbox ids you just wrote] } — it takes ' +
+        'exactly those off the inbox and records their names; a capture that landed while you ' +
+        'worked stays in the inbox for the next sync. Do not write the data file yourself.\n' +
         'SHOW / OPEN: when the user asks to show, open or see the backlog or board, ' +
         'DRAIN into the BOARD, then open it. If there is no BOARD yet, create the ' +
         'user’s own board from the template that ships with this plugin: publish the ' +
         'HTML file at ' + boardTemplate + ' as a new Artifact with capabilities ' +
         BOARD_CAPABILITIES + ' (that file IS the board UI — publish it as-is, do not ' +
-        'rewrite it), save the new artifact URL into boardUrl' + (templateHash ? ' and boardTemplate = ' + JSON.stringify(templateHash) : '') + ', then drain as above. ' +
+        'rewrite it), then call mcp__backlog__set_board with { boardUrl: the new artifact URL, ' +
+        'pageCurrent: true } and drain as above. ' +
         'The file has no <!doctype>/<head>: if the publishing tool does not wrap pages ' +
         'in the standard artifact skeleton (e.g. a publish-files tool that serves ' +
         'bytes as-is), publish it as ' + SKELETON_OPEN + ' + the file + </body></html>, ' +
@@ -230,7 +265,7 @@ export const register: Register = on => {
         '(copy the template to your scratchpad with that title in place of "Backlog ' +
         'Board" when they differ), then publish that copy to the BOARD url with ' +
         'capabilities ' + BOARD_CAPABILITIES + ' (the skeleton rule above applies)' +
-        (templateHash ? ', and when it is this project’s own board set boardTemplate = ' + JSON.stringify(templateHash) + ' in the data file' : '') + '. ' +
+        ', and when it is this project’s own board call mcp__backlog__set_board with { pageCurrent: true }. ' +
         'Confirm in one line. Upgrade only this project’s BOARD, or a board the user ' +
         'names. Boards are per-project copies of the page: a plugin update never ' +
         'changes a published board by itself, so this is how one catches up.\n' +
@@ -341,6 +376,72 @@ export const register: Register = on => {
         out.message + ' Now sync it to the board (auto-sync) without opening ' +
         'the board; no "show backlog" needed.',
     }
+  })
+
+  // Serve the synced tool: Claude calls it after it wrote inbox items to the
+  // board. The file is read and written inside this one hook, so a capture
+  // that landed while Claude worked is never lost (Claude used to rewrite the
+  // file itself, from a copy that could be minutes old).
+  on('tool.call', { tool: 'mcp__backlog__synced' }, async ($, e) => {
+    const input = e as unknown as Record<string, unknown>
+    const o = await openBacklog($)
+    if (!o.file) return { result: o.refuse }
+    const ids = idList(input.ids)
+    if (!ids.length) return { result: 'Nothing marked: give the inbox ids you wrote to the board, e.g. { ids: [12, 13] }.' }
+    const moved = markSynced(o.file, ids)
+    if (moved.length) await saveBacklog($, filePath, o.file, o.txt)
+    $.ui.status(statusLine(o.file, ''))
+    const left = o.file.inbox.length
+    const waiting = left
+      ? ' ' + left + ' item' + (left === 1 ? ' is' : 's are') + ' still waiting in the inbox: ' + o.file.inbox.map(i => '#' + i.id).join(', ') + '.'
+      : ' The inbox is empty.'
+    if (!moved.length) return { result: 'Nothing marked: none of those ids is in the inbox (already marked, or never captured).' + waiting }
+    const missing = ids.filter(i => !moved.some(m => m.id === i))
+    return {
+      result:
+        'Marked ' + moved.length + ' item' + (moved.length === 1 ? '' : 's') + ' as on the board: ' +
+        moved.map(m => '#' + m.id + ' "' + m.name + '"').join(', ') + '.' +
+        (missing.length ? ' Not in the inbox: ' + missing.map(i => '#' + i).join(', ') + '.' : '') + waiting,
+    }
+  })
+
+  // Serve the set_board tool: the project's own board link and the stamp of
+  // the page it runs. A link is accepted only as a claude.ai artifact link,
+  // and an existing board is never replaced unless the call says the user
+  // asked for that — so a board created by mistake cannot take over.
+  on('tool.call', { tool: 'mcp__backlog__set_board' }, async ($, e) => {
+    const input = e as unknown as Record<string, unknown>
+    const o = await openBacklog($)
+    if (!o.file) return { result: o.refuse }
+    const file = o.file
+    const said: string[] = []
+    let changed = false
+    if (typeof input.boardUrl === 'string' && input.boardUrl.trim()) {
+      const url = boardUrlOf(input.boardUrl)
+      if (!url) return { result: 'Not saved: boardUrl must be the board’s claude.ai artifact link (https://claude.ai/artifact/…).' }
+      if (file.boardUrl && file.boardUrl !== url && input.replace !== true) {
+        return {
+          result:
+            'Not saved: this project already has its own board (' + file.boardUrl + '). Use that board; ' +
+            'pass replace: true only if the user asked to replace it with ' + url + '.',
+        }
+      }
+      // a different board: which page it runs is unknown until it is stamped
+      if (file.boardUrl !== url) { file.boardUrl = url; file.boardTemplate = null; changed = true }
+      said.push('board link ' + url)
+    }
+    if (input.pageCurrent === true) {
+      if (!file.boardUrl) return { result: 'Not saved: there is no board link yet — pass boardUrl as well.' }
+      if (!templateHash) said.push('no page stamp (this plugin’s board page could not be read)')
+      else {
+        if (file.boardTemplate !== templateHash) { file.boardTemplate = templateHash; changed = true }
+        said.push('page stamp ' + templateHash)
+      }
+    }
+    if (!said.length) return { result: 'Nothing saved: pass boardUrl (the board’s claude.ai link), pageCurrent: true, or both.' }
+    if (changed) await saveBacklog($, filePath, file, o.txt)
+    $.ui.status(statusLine(file, ''))
+    return { result: 'Saved for this project: ' + said.join(', ') + '.' }
   })
 
   // /backlog            where the board is, and what is waiting to sync
@@ -626,7 +727,54 @@ async function syncProject($: EngineInterface): Promise<void> {
   await enterProject($, root)
 }
 
+// Load the backlog for a tool that is about to change it. `file` is null when
+// there is no project yet or the file is damaged; `refuse` is then the answer
+// to give (a damaged file is copied aside once and never written over).
+async function openBacklog($: EngineInterface): Promise<{ file: BacklogFile | null; txt: string; refuse: string }> {
+  await syncProject($)
+  if (!filePath) return { file: null, txt: '', refuse: 'Nothing saved: this session has no project folder yet, so there is no backlog here.' }
+  const loaded = await loadBacklog($, filePath)
+  if (!loaded.file) {
+    if (!brokenBackup) {
+      brokenBackup = filePath + '.corrupt-' + stamp()
+      await $.fs.write(brokenBackup, loaded.txt)
+    }
+    $.ui.status(statusLine(null, brokenBackup))
+    return {
+      file: null, txt: loaded.txt,
+      refuse: 'Nothing saved: the backlog file ' + filePath + ' could not be parsed, so it was left untouched (a copy is at ' + brokenBackup + '). Repair the JSON first.',
+    }
+  }
+  brokenBackup = ''
+  return { file: loaded.file, txt: loaded.txt, refuse: '' }
+}
+
 // ---- pure helpers (no $) ----
+
+// Positive whole numbers out of a tool's `ids` input (numbers, or "12" / "#12").
+function idList(v: unknown): number[] {
+  const out: number[] = []
+  ;(Array.isArray(v) ? v : []).forEach(x => {
+    const n = typeof x === 'number' ? x : typeof x === 'string' && /^#?\d{1,9}$/.test(x.trim()) ? +x.trim().replace('#', '') : NaN
+    if (n > 0 && Math.floor(n) === n && !out.includes(n)) out.push(n)
+  })
+  return out.slice(0, 500)
+}
+
+// Take the given inbox ids off the inbox and remember their names, so the
+// same task is not captured twice. Changes the file only when something
+// matched; returns the items that were moved.
+function markSynced(file: BacklogFile, ids: number[]): InboxItem[] {
+  const moved = file.inbox.filter(i => ids.includes(i.id))
+  if (!moved.length) return moved
+  file.inbox = file.inbox.filter(i => !ids.includes(i.id))
+  moved.forEach(i => {
+    const norm = normalizeName(i.name)
+    if (!file.known.includes(norm)) file.known.push(norm)
+    if (!file.knownNames.includes(i.name)) file.knownNames.push(i.name)
+  })
+  return moved
+}
 
 const BACKLOG_HELP =
   '/backlog — where your board is, and what is waiting to sync\n' +
@@ -784,9 +932,10 @@ function boardUrlOf(v: unknown): string {
   return m ? 'https://claude.ai/' + (m[1] ?? '') + 'artifact/' + m[2] : ''
 }
 
-// The project's own board link as stored in the data file. Claude writes it
-// after publishing, so its exact shape is not pinned down the way a link a
-// person types is (boardUrlOf) — but it must be one plain https link with no
+// The project's own board link as stored in the data file. Today the set_board
+// tool saves it (as a checked claude.ai link); older versions had Claude write
+// the file, so what is already stored is not pinned down that tightly — but it
+// must be one plain https link with no
 // spaces or quotes: it is repeated in Claude's instructions every session, and
 // text that is not a link has no business there.
 function safeLink(v: unknown): string | null {

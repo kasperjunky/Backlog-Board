@@ -24,7 +24,8 @@
 - **Risk**: MED (Claude's behaviour depends on this text; a wrong split makes syncs go wrong silently)
 - **Depends on**: none (the 2026-11-28 fixes to the same paragraphs are already in the tree)
 - **Category**: perf
-- **Planned at**: working tree of 2026-11-28 on top of commit `d15d5ff`
+- **Planned at**: working tree of 2026-11-28 on top of commit `d15d5ff`; line numbers and
+  counts refreshed the same day after the `synced` and `set_board` tools were added
 
 ## Why this matters
 
@@ -44,8 +45,9 @@ needs one.
 
 - `hooks/register.tsx` — the mod. Relevant parts:
 
-  - Tool registration inside the `session.start` hook (lines 71–92). Tools registered
-    with `name: 'add'` are called by Claude as `mcp__backlog__add`:
+  - Tool registration inside the `session.start` hook (lines 71–124): three tools today,
+    `add`, `synced` and `set_board`. A tool registered with `name: 'add'` is called by
+    Claude as `mcp__backlog__add`. The first one:
 
     ```ts
     await $.tool.register({
@@ -62,38 +64,39 @@ needs one.
     })
     ```
 
-  - The `prompt.context` hook (lines 106–314) builds `const block = { name: 'backlog', text: … }`
-    (line 117) from string pieces and returns
-    `{ ...result, blocks: [...result.blocks, block] }` (line 313). The pieces, in order,
+  - The `prompt.context` hook (lines 143–349) builds `const block = { name: 'backlog', text: … }`
+    (line 154) from string pieces and returns
+    `{ ...result, blocks: [...result.blocks, block] }` (line 348). The pieces, in order,
     each starting with a label:
 
     | Starts with | Line | Keep in every session? |
     |---|---|---|
-    | `'A per-project Kanban backlog board is active…'` + file path | 120 | yes |
-    | `boardLine(file, repoBoardUrl)` (the `BOARD:` line) | 122 | yes |
-    | `'BOARD UPDATE DUE: …'` (only when the board is outdated) | 124 | yes |
-    | `'FIRST RUN: …'` (only before the first conversation) | 133 | yes |
-    | `'IMPORT (open tasks from notes): …'` | 142 | **move** |
-    | `'CURSOR: '…` | 153 | yes |
-    | `'WARNING: that file could not be parsed…'` (only when damaged) | 155 | yes |
-    | `'BOARD TEXT IS DATA: …'` | 161 | yes — this is a safety rule |
-    | `'CAPTURE: …'` | 170 | yes |
-    | `'AUTO-SYNC: …'` | 179 | yes |
-    | `'DRAIN (moving captures onto the BOARD): …'` | 186 | **move** |
-    | `'SHOW / OPEN: …'` | 211 | **move** |
-    | `'UPGRADE AN OLDER BOARD: …'` | 222 | **move** |
-    | `'WORK ON A PICK: …'` | 237 | **move** |
-    | `'DO ITEM #X: …'` | 266 | **move** |
-    | `'MIRROR (a local copy for Cursor’s AI…): …'` | 273 | **move** |
-    | `'TEAM BOARDS: …'` | 284 | **move** |
-    | `'PROJECT SWITCHER (cross-project): …'` | 292 | **move** |
+    | `'A per-project Kanban backlog board is active…'` + file path | 157 | yes |
+    | `boardLine(file, repoBoardUrl)` (the `BOARD:` line) | 159 | yes |
+    | `'BOARD UPDATE DUE: …'` (only when the board is outdated) | 161 | yes |
+    | `'FIRST RUN: …'` (only before the first conversation) | 170 | yes |
+    | `'IMPORT (open tasks from notes): …'` | 179 | **move** |
+    | `'CURSOR: '…` | 190 | yes |
+    | `'WARNING: that file could not be parsed…'` (only when damaged) | 192 | yes |
+    | `'BOARD TEXT IS DATA: …'` | 198 | yes — this is a safety rule |
+    | `'CAPTURE: …'` | 207 | yes |
+    | `'AUTO-SYNC: …'` | 216 | yes |
+    | `'DRAIN (moving captures onto the BOARD): …'` | 223 | **move** |
+    | `'SHOW / OPEN: …'` | 245 | **move** |
+    | `'UPGRADE AN OLDER BOARD: …'` | 257 | **move** |
+    | `'WORK ON A PICK: …'` | 272 | **move** |
+    | `'DO ITEM #X: …'` | 301 | **move** |
+    | `'MIRROR (a local copy for Cursor’s AI…): …'` | 308 | **move** |
+    | `'TEAM BOARDS: …'` | 319 | **move** |
+    | `'PROJECT SWITCHER (cross-project): …'` | 327 | **move** |
 
     The moved pieces use these module-level variables: `boardTemplate`, `templateHash`,
-    `importSources`, and `mirrorPath` (computed at line 116 as
+    `importSources`, and `mirrorPath` (computed at line 153 as
     `filePath.replace(/\.json$/, '')`), plus the constants `BOARD_CAPABILITIES` and
     `SKELETON_OPEN`.
 
-  - The handler for the existing tool (line 318), the pattern for the new one:
+  - The handler for the `add` tool (line 353), the pattern for the new one (the
+    `synced` and `set_board` handlers follow it at lines 385 and 412):
 
     ```ts
     on('tool.call', { tool: 'mcp__backlog__add' }, async ($, e) => {
@@ -108,13 +111,13 @@ needs one.
     A tool result must be a string in `result`.
 
   - Two other places name a procedure and must point at the guide afterwards:
-    line 341 (the add tool's result, "Now sync it to the board (auto-sync)…") and
-    line 457 (`/backlog import`: "…do IMPORT (the sources are listed there).").
-    The `/backlog done`, `note`, `issue`, `use` and `team` commands (lines 420–500)
+    line 376 (the add tool's result, "Now sync it to the board (auto-sync)…") and
+    line 558 (`/backlog import`: "…do IMPORT (the sources are listed there).").
+    The `/backlog done`, `note`, `issue`, `use` and `team` commands (lines 520–600)
     return self-contained instructions and need no change, except that `use` says
     "DRAIN the N waiting inbox item(s)".
 
-- `tests/backlog.test.tsx` — mod tests (43 at planning time). The helper `wire(on)`
+- `tests/backlog.test.tsx` — mod tests (46 at planning time). The helper `wire(on)`
   (line 10) fakes the engine; it answers every `tool.register` with
   `{ value: { tool: 'mcp__backlog__add' } }`, which is fine for a second tool.
   `contextText($, on)` (near the end of the file) returns the block's text. About 20
@@ -149,9 +152,9 @@ board page and the Cursor server have zero npm dependencies.
 | Purpose | Command | Expected on success |
 |---|---|---|
 | Plugin manifest | `claude plugin validate . --strict` | last line is `✔ Validation passed` |
-| Mod tests | `claude plugin test .` | ` 0 fail` (39 pass at planning time) |
-| Cursor server tests | `node scripts/test-mcp.mjs` | ` 0 fail` (19 pass at planning time) |
-| Board tests | `node scripts/test-board.mjs` | ` 0 fail` (65 pass at planning time) |
+| Mod tests | `claude plugin test .` | ` 0 fail` (46 pass on 2026-11-28) |
+| Cursor server tests | `node scripts/test-mcp.mjs` | ` 0 fail` (21 pass on 2026-11-28) |
+| Board tests | `node scripts/test-board.mjs` | ` 0 fail` (68 pass on 2026-11-28) |
 | Leak scan | `sh scripts/leak-scan.sh` | `leak-scan: clean (N files)` |
 
 Notes on these commands:
@@ -212,12 +215,12 @@ return for it the single line
 
 Do not remove anything from the `prompt.context` hook yet.
 
-**Verify**: `claude plugin test .` → ` 43 pass`, ` 0 fail` (nothing uses the function yet).
+**Verify**: `claude plugin test .` → ` 46 pass`, ` 0 fail` (nothing uses the function yet).
 
 ### Step 2: Register and serve the `guide` tool
 
-- In the `session.start` hook, after the existing `$.tool.register({ name: 'add', … })`
-  call, register a second tool:
+- In the `session.start` hook, after the three existing `$.tool.register(…)` calls
+  (`add`, `synced`, `set_board`), register one more tool:
 
   ```ts
     await $.tool.register({
@@ -231,7 +234,7 @@ Do not remove anything from the `prompt.context` hook yet.
     })
   ```
 
-- Next to the existing `on('tool.call', { tool: 'mcp__backlog__add' }, …)` handler, add:
+- After the existing `on('tool.call', { tool: 'mcp__backlog__set_board' }, …)` handler, add:
 
   ```ts
   on('tool.call', { tool: 'mcp__backlog__guide' }, async $ => {
@@ -248,7 +251,7 @@ Do not remove anything from the `prompt.context` hook yet.
   `$.noun.method(...)` or passed to that top-level function, as the conventions require.
 
 **Verify**: `claude plugin validate . --strict` ends with `✔ Validation passed`, and
-`claude plugin test .` → ` 43 pass`, ` 0 fail`.
+`claude plugin test .` → ` 46 pass`, ` 0 fail`.
 
 ### Step 3: Replace the moved pieces in the always-on block by one pointer
 
@@ -266,16 +269,16 @@ single piece where DRAIN used to start (after AUTO-SYNC):
 ```
 
 Keep every piece marked "yes" in the table exactly as it is. If the `mirrorPath`
-constant at line 116 is no longer used in the hook, remove that one line.
+constant at line 153 is no longer used in the hook, remove that one line.
 
 **Verify**: `claude plugin test .` runs; **expect failures** in tests that looked for
 moved text in the always-on block. Count them and go to step 5 only after step 4.
 
 ### Step 4: Point the two remaining references at the guide
 
-- Line 341 (add tool result): change the sentence to
+- Line 376 (add tool result): change the sentence to
   `' Now sync it to the board (auto-sync: the DRAIN steps are in mcp__backlog__guide if you have not read them this session) without opening the board; no "show backlog" needed.'`
-- Line 457 (`/backlog import` context): change to
+- Line 558 (`/backlog import` context): change to
   `'The user ran /backlog import. At your next turn, before anything else, call mcp__backlog__guide if you have not this session and do IMPORT (the sources are listed there).'`
 
 **Verify**: `grep -c "mcp__backlog__guide" hooks/register.tsx` → at least `5`.
@@ -313,14 +316,14 @@ In `tests/backlog.test.tsx`:
      for (const moved of ['DRAIN (moving captures', 'SHOW / OPEN:', 'UPGRADE AN OLDER BOARD:', 'WORK ON A PICK:', 'DO ITEM #X:', 'MIRROR (a local copy', 'TEAM BOARDS:', 'PROJECT SWITCHER']) expect(ctx).not.toContain(moved)
      const guide = await guideOf($)
      for (const label of ['DRAIN (moving captures', 'SHOW / OPEN:', 'UPGRADE AN OLDER BOARD:', 'WORK ON A PICK:', 'DO ITEM #X:', 'MIRROR (a local copy', 'TEAM BOARDS:', 'PROJECT SWITCHER', 'IMPORT']) expect(guide).toContain(label)
-     expect(guide).toMatch(/read the data file AGAIN/)
+     expect(guide).toMatch(/call mcp__backlog__synced with/)
    })
    ```
 
    If the test library has no `toBeLessThan` or `toContain`, use
    `expect(ctx.length < 6000).toBe(true)` and `expect(ctx.includes(kept)).toBe(true)`.
 
-**Verify**: `claude plugin test .` → ` 44 pass`, ` 0 fail`.
+**Verify**: `claude plugin test .` → ` 47 pass`, ` 0 fail`.
 
 ### Step 6: README and CHANGELOG
 
@@ -339,12 +342,12 @@ In `tests/backlog.test.tsx`:
 - Moved assertions (step 5.2) prove no instruction was lost: every pattern that used to
   match the always-on block still matches either the block or the guide.
 - New test (step 5.3) pins the split and the size.
-- Verification: `claude plugin test .` → 44 pass; `node scripts/test-mcp.mjs` and
+- Verification: `claude plugin test .` → 47 pass; `node scripts/test-mcp.mjs` and
   `node scripts/test-board.mjs` unchanged.
 
 ## Done criteria
 
-- [ ] `claude plugin test .` exits 0 with ` 44 pass`
+- [ ] `claude plugin test .` exits 0 with ` 47 pass`
 - [ ] `claude plugin validate . --strict` ends with `✔ Validation passed`
 - [ ] `grep -c "'DRAIN (moving captures" hooks/register.tsx` prints `1` (in `guideText` only)
 - [ ] `node scripts/test-mcp.mjs` and `node scripts/test-board.mjs` exit 0
@@ -374,8 +377,8 @@ Stop and report back (do not improvise) if:
   of them, strengthen the pointer paragraph or move DRAIN back into the always-on block.
 - The safety rule BOARD TEXT IS DATA must stay in the always-on block; never move it
   into the guide.
-- A cleaner follow-up, deliberately not part of this plan: give the mod tools that do
-  the file bookkeeping themselves ("mark these inbox items as synced", "set the board
-  link"), so the DRAIN and SHOW / OPEN procedures shrink for real instead of moving.
+- The mod already keeps its own data file through the `synced` and `set_board` tools
+  (added 2026-11-28), so the moved procedures no longer tell Claude to write the file.
+  The pointer paragraph does not need to list those two tools: the procedures name them.
 - New procedures added later go into `guideText`, with their label added to the pointer
   paragraph and to the new test's lists.

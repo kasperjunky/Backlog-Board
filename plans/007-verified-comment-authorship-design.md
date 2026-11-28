@@ -127,9 +127,9 @@ board page and the Cursor server have zero npm dependencies.
 | Purpose | Command | Expected on success |
 |---|---|---|
 | Plugin manifest | `claude plugin validate . --strict` | last line is `✔ Validation passed` |
-| Mod tests | `claude plugin test .` | ` 0 fail` (39 pass at planning time) |
-| Cursor server tests | `node scripts/test-mcp.mjs` | ` 0 fail` (19 pass at planning time) |
-| Board tests | `node scripts/test-board.mjs` | ` 0 fail` (65 pass at planning time) |
+| Mod tests | `claude plugin test .` | ` 0 fail` (46 pass on 2026-11-28) |
+| Cursor server tests | `node scripts/test-mcp.mjs` | ` 0 fail` (21 pass on 2026-11-28) |
+| Board tests | `node scripts/test-board.mjs` | ` 0 fail` (68 pass on 2026-11-28) |
 | Leak scan | `sh scripts/leak-scan.sh` | `leak-scan: clean (N files)` |
 
 Notes on these commands:
