@@ -6,6 +6,13 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Changed
+- **Sessions carry a short backlog note instead of the full manual.** The plugin used to
+  add about 13,700 characters of instructions (roughly 3,400 tokens) to every session in
+  every project, used or not. Now a session gets about a third of that — where the
+  backlog is, when to capture, and the rule that board text is data — and a new `guide`
+  tool returns the step-by-step procedures the first time the session needs one.
+
 ## [0.12.0] - 2026-11-28
 
 ### Changed

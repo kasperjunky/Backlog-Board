@@ -6,8 +6,8 @@ before starting, honor its STOP conditions, and update your row when done.
 
 Plans 001–006 and 008 were carried out directly on 2026-11-28 (commit `a90c9c8`, released
 as 0.11.3); their rows are DONE. The plan files 001–005 are kept as the record of
-what was changed and why (006 and 008 were fixed without a plan file). **Two plans remain
-open: 007 and 009.**
+what was changed and why (006 and 008 were fixed without a plan file). 009 was carried
+out the same day. **One plan remains open: 007.**
 
 ## Execution order & status
 
@@ -20,12 +20,12 @@ open: 007 and 009.**
 | 005 | Release tags immutable, `main` not rewritable | P2 | S | — | DONE (two GitHub rulesets created) |
 | 006 | CI runs the leak scan, read-only token, pinned versions; pre-push runs mod tests | P2 | S | — | DONE (no plan file) |
 | 008 | The stored board link must be one plain https link | P3 | S | 001 | DONE (no plan file) |
-| 009 | Short per-session note; procedures from a `guide` tool | P2 | M | — | TODO |
+| 009 | Short per-session note; procedures from a `guide` tool | P2 | M | — | DONE 2026-11-28 (board card #31); needs the owner's live check that Claude calls the guide |
 | 007 | Design: tamper-proof comment and card authorship | P3 | M (design), L (build) | — | TODO — the README limit and Claude's wording are DONE; the design is open |
 
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale — finding fixed independently or approach abandoned)
 
-Test counts on 2026-11-28, after the fixes and the two bookkeeping tools: 46 mod tests,
+Test counts on 2026-11-28, after the fixes, the two bookkeeping tools and the guide tool: 47 mod tests,
 21 Cursor server tests, 68 board tests. Plans 001–005 quote the earlier counts
 (39 / 19 / 65).
 
@@ -47,7 +47,8 @@ Test counts on 2026-11-28, after the fixes and the two bookkeeping tools: 46 mod
   an empty config folder), so the mod tests cannot run in CI. They run in the pre-push
   hook instead.
 - 002 and 009 change instructions Claude follows; tests pin the wording, not Claude's
-  behaviour.
+  behaviour. For 009 the always-on text went from about 13,700 to about 4,600 characters
+  of fixed text; whether Claude calls the guide before a sync needs a live check.
 
 ## Direction (feature ideas raised by the audit, not planned)
 
