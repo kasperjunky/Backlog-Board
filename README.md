@@ -12,7 +12,7 @@ Kanban board of everything you've saved for that project.
 
 ```
 /plugin marketplace add kasperjunky/Backlog-Board
-/plugin install backlog@backlog-board
+/plugin install backlog-board@backlog-board
 ```
 
 - **Capture by talking.** Say *"save to backlog: X"* (or just defer something — "later",
@@ -258,14 +258,14 @@ Installing is two steps: add this repository as a plugin marketplace, then insta
 
 ```
 claude plugin marketplace add kasperjunky/Backlog-Board
-claude plugin install backlog@backlog-board
+claude plugin install backlog-board@backlog-board
 ```
 
 Or the same two commands at the prompt of a terminal Claude Code session:
 
 ```
 /plugin marketplace add kasperjunky/Backlog-Board
-/plugin install backlog@backlog-board
+/plugin install backlog-board@backlog-board
 ```
 
 In the desktop app (where `/plugin` doesn't run): click **+** next to the prompt box →
@@ -279,8 +279,21 @@ never automatic — the installed copy stays at its version until you do):
 
 ```
 claude plugin marketplace update backlog-board
-claude plugin update backlog@backlog-board
+claude plugin update backlog-board@backlog-board
 ```
+
+> **Installed before 0.15.0?** The plugin was called `backlog` then, and is `backlog-board`
+> now, so an update of the old name finds nothing. Move over once, from a shell:
+>
+> ```
+> claude plugin marketplace update backlog-board
+> claude plugin uninstall backlog@backlog-board
+> claude plugin install backlog-board@backlog-board
+> ```
+>
+> Then start a new session. Your boards and captured tasks are not touched: they live in
+> your claude.ai account and in `~/.claude/backlogs/`, not in the plugin. The `/backlog`
+> command keeps its name.
 
 > If you install from a **private copy** of this repository (a fork, or before it was made
 > public), only people it's shared with on GitHub can install it, and they also need a
@@ -309,7 +322,7 @@ them out; say *"show backlog"* there).
 newer installed (no Claude Code needed for this part):
 
 ```
-npx -y github:kasperjunky/Backlog-Board#backlog--v0.14.1 setup
+npx -y github:kasperjunky/Backlog-Board#backlog--v0.15.0 setup
 ```
 
 That writes two files into the project's `.cursor/` folder (keeping anything already there):
@@ -323,7 +336,7 @@ That writes two files into the project's `.cursor/` folder (keeping anything alr
     "mcpServers": {
       "backlog": {
         "command": "npx",
-        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.14.1", "--project", "${workspaceFolder}"]
+        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.15.0", "--project", "${workspaceFolder}"]
       }
     }
   }

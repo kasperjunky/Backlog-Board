@@ -6,6 +6,18 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-11-28
+
+### Changed
+- **The plugin is now called `backlog-board`** (it was `backlog`), because the shorter name
+  is easily confused with another plugin's. Install with
+  `/plugin install backlog-board@backlog-board`. **If you have the old name installed,
+  move over once:** update the marketplace, uninstall `backlog@backlog-board`, install
+  `backlog-board@backlog-board`, and start a new session (the README has the three
+  commands). Boards and captured tasks are untouched, and the `/backlog` command keeps its
+  name. Claude's tools are now named `mcp__backlog-board__…`; a permission rule you wrote
+  for `mcp__backlog__…` needs the new name.
+
 ## [0.14.1] - 2026-11-28
 
 ### Added
@@ -246,6 +258,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.15.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.15.0
 [0.14.1]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.14.1
 [0.14.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.14.0
 [0.13.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.13.0
