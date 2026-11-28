@@ -6,6 +6,16 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.14.1] - 2026-11-28
+
+### Added
+- **A plugin icon.** `.claude-plugin/icon.png`, for listings that show one: three priority
+  lanes of cards in the board's colors, the last one checked off.
+
+### Changed
+- **The README screenshot shows the current board**, with the Help button, the Backup menu,
+  comments and the rename pencil.
+
 ## [0.14.0] - 2026-11-28
 
 ### Added
@@ -236,6 +246,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.14.1]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.14.1
 [0.14.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.14.0
 [0.13.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.13.0
 [0.12.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.12.0
