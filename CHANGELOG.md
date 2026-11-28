@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-28
+
 ### Changed
 - **The plugin keeps its own backlog file.** Claude used to finish a sync, and record a
   new or updated board, by rewriting `~/.claude/backlogs/<project>.json` itself. Two new
@@ -196,6 +198,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.12.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.12.0
 [0.11.3]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.11.3
 [0.11.2]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.11.2
 [0.11.1]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.11.1
