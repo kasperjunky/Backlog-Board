@@ -26,7 +26,7 @@ out the same day. **One plan remains open: 007.**
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale — finding fixed independently or approach abandoned)
 
 Test counts on 2026-11-28, after the fixes, the two bookkeeping tools, the guide tool and backup/restore:
-48 mod tests, 22 Cursor server tests, 71 board tests (after two-way Cursor). Plans 001–005 quote the earlier counts
+50 mod tests, 23 Cursor server tests, 71 board tests (after GitHub Issues both ways). Plans 001–005 quote the earlier counts
 (39 / 19 / 65).
 
 ## Dependency notes
@@ -59,7 +59,8 @@ Test counts on 2026-11-28, after the fixes, the two bookkeeping tools, the guide
    every card as JSON and restores the cards missing from a board.
 3. DONE 2026-11-28 (board card #34): two-way Cursor. `backlog_done` and `backlog_note`
    queue changes in the backlog file's outbox; Claude Code puts them on the board.
-4. GitHub Issues both ways: close the card when its issue closes; import issues.
+4. DONE 2026-11-28 (board card #35): GitHub Issues both ways. `/backlog issues` closes
+   cards whose issue was closed and offers open issues as cards.
 
 ## Findings considered and rejected
 

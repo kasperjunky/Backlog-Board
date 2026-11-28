@@ -7,6 +7,11 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **GitHub Issues, both ways.** `/backlog issues` (or "sync issues") closes the cards whose
+  linked issue was closed, and lists the repo's open issues that aren't on the board so you
+  can pick which become cards; each new card links its issue. Issue titles are treated as
+  data, bodies aren't fetched, and only the project's own repository is looked at. A capture
+  can now carry a link, which goes onto its card.
 - **Close or annotate a card from Cursor.** Two new tools in the Cursor MCP server,
   `backlog_done` and `backlog_note`, queue the change in the backlog file. Claude Code
   shows *N changes from Cursor waiting* under the prompt, puts them on the board at your

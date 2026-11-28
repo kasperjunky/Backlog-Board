@@ -145,6 +145,21 @@ try {
       eq([f.boardTemplate, f.welcomed, f.futureField, f.inbox.length, f.nextId, f.boardUrl], ['25b4f427', true, { a: 1 }, 1, 6, 'https://claude.ai/artifact/OwnBoard123'])
     } finally { process.env.BACKLOG_HOME = home }
   })
+  await test('a capture’s link (the GitHub issue it came from) survives a capture made here', async () => {
+    const h6 = join(work, 'home6'), dir6 = join(h6, '.claude', 'backlogs'); mkdirSync(dir6, { recursive: true })
+    const proj6 = join(work, 'proj6'); mkdirSync(proj6, { recursive: true })
+    process.env.BACKLOG_HOME = h6
+    try {
+      const p = mod.backlogFileFor(proj6)
+      writeFileSync(p, JSON.stringify({ nextId: 3, known: [], knownNames: [], cwd: proj6, inbox: [
+        { id: 1, name: 'Crash on empty search', priority: 'urgent', value: 4, effort: 'S', notes: 'From GitHub issue #5', addedAt: '2026-11-28', link: 'https://github.com/o/r/issues/5' },
+        { id: 2, name: 'Odd link', priority: 'nice', value: 2, effort: 'S', notes: '', addedAt: '2026-11-28', link: 'javascript:alert(1)' },
+      ] }))
+      ok(/^Added #3 /.test(mod.callTool('backlog_add', { name: 'Something unrelated' }, proj6).text), 'added')
+      const inbox = JSON.parse(readFileSync(p, 'utf8')).inbox
+      eq(inbox.map(i => [i.id, i.link]), [[1, 'https://github.com/o/r/issues/5'], [2, undefined], [3, undefined]], 'a good link is kept, a bad one dropped')
+    } finally { process.env.BACKLOG_HOME = home }
+  })
   await test('a stored board link that is not one plain https link is ignored', async () => {
     const h4 = join(work, 'home4'), dir4 = join(h4, '.claude', 'backlogs'); mkdirSync(dir4, { recursive: true })
     const proj4 = join(work, 'proj4'); mkdirSync(proj4, { recursive: true })

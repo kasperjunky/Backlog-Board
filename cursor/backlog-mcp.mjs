@@ -91,12 +91,16 @@ function toItem(raw) {
   if (!raw || typeof raw !== 'object') return null
   const name = typeof raw.name === 'string' ? raw.name : ''
   if (!name) return null
-  return {
+  const item = {
     id: typeof raw.id === 'number' ? raw.id : 0, name,
     priority: normPriority(raw.priority), value: normValue(raw.value), effort: normEffort(raw.effort),
     notes: typeof raw.notes === 'string' ? raw.notes : '',
     addedAt: typeof raw.addedAt === 'string' ? raw.addedAt : today(),
   }
+  // a capture made in Claude Code can carry a link (the GitHub issue it came from)
+  const link = safeLink(raw.link)
+  if (link) item.link = link
+  return item
 }
 // The outbox: changes made here for Claude Code to apply to the board. Cursor's
 // AI cannot reach the board, so "this card is done" and "add this note" wait in

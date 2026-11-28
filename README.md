@@ -62,6 +62,7 @@ Kanban board of everything you've saved for that project.
 | *"save to backlog: …"*, *"later"*, *"let's do that another time"* | Captures a task (Claude fills in priority, value, effort and the reason you gave) and syncs it to the board. Near-duplicates are skipped or flagged. |
 | *"show backlog"* / *"open the board"* | Opens the board, bringing in anything not on it yet. |
 | *"import my backlog"* | Reads Claude's memory for the project and its notes files for open tasks, shows you the candidates with a suggested priority, and adds the ones you pick. Runs by itself the first time; duplicates are skipped. |
+| *"sync issues"* | The same as `/backlog issues`: closes the cards whose GitHub issue was closed, and offers the repo's open issues as cards. |
 | *"start my backlog pick"* (the board says *"start my pick"* — either works) | Claude reads the card you picked, says which one it's starting, and gets to work. |
 | *"work on the dark mode item"* | Same, for a card you name instead of picking. |
 | *"do item #23"* / *"work on #A4"* | Same, for the card with that number on the board. |
@@ -95,6 +96,7 @@ its first line what they show.
 | `/backlog done #X [what was done]` | Closes card #X on the board at Claude's next message — status done, finished today, and the text (if given) as its ✓ result line. `/backlog close` is the same. |
 | `/backlog note #X <text>` | Appends the text to card #X's note on the board at Claude's next message. |
 | `/backlog issue #X [context]` | Promotes card #X to a GitHub Issue in this repo: Claude drafts it from the card (name, note, subtasks as a task list, comments), shows you the draft, and on your yes runs `gh issue create`, then puts the issue URL on the card as its 🔗 link. Needs the `gh` CLI, signed in. `/backlog promote` is the same. |
+| `/backlog issues` | Syncs with this repo's GitHub Issues at Claude's next message, both ways: a card whose linked issue was closed is closed (with *GitHub issue #N closed* as its ✓ line), and the repo's open issues that aren't on the board yet are listed for you to pick which become cards. Needs the `gh` CLI, logged in. |
 | `/backlog use` | Shows which board this project uses. `/backlog use repo` joins the team board linked in the repo, `/backlog use <board link>` uses any shared board, `/backlog use own` goes back to your own. |
 | `/backlog team` | Makes this project's board the repo's team board (see [Team boards](#team-boards)). |
 | `/backlog help` | Lists the commands. |
@@ -396,6 +398,9 @@ a private claude.ai Artifact with a small shared database and remembers its link
   put someone else's name on a card or comment, or remove a comment that isn't theirs.
   Claude passes on who a card *says* added it as a claim. Share a board as you would share
   edit access to the task list itself.
+- **GitHub issue text is data too.** When syncing issues, Claude uses an issue's title only as
+  a card's name, doesn't fetch issue bodies or comments, and only looks at issues of the
+  project's own repository — a card that links an issue elsewhere is left alone.
 - **A repo can't send your tasks elsewhere on its own.** A `.claude/backlog-board.json` in a
   cloned repo is only a suggestion: your captures go to that board only after you run
   `/backlog use repo`, and only links to claude.ai boards are accepted.

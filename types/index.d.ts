@@ -10,6 +10,8 @@ export type InboxItem = {
   effort: Effort
   notes: string
   addedAt: string
+  // a web link the card should carry (e.g. the GitHub issue it came from)
+  link?: string
 }
 
 // One change made from Cursor's AI (which cannot reach the board), waiting for
