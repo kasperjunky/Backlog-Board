@@ -987,5 +987,5 @@ test('/backlog name asks Claude to rename the board, and a new board is named af
   expect(guide).toMatch(/NAME THE BOARD: a board’s name shows as the heading on its page/)
   expect(guide).toMatch(/If the user gave no name, read `meta\/board` → `name`/)
   expect(guide).toMatch(/Its <title> is the board’s name: the `name` in its `meta\/board` doc when that is set/)
-  expect(await contextText($)).toMatch(/naming or renaming a board \(NAME THE BOARD\)/)
+  expect(await contextText($, on)).toMatch(/naming or renaming a board \(NAME THE BOARD\)/)
 })
