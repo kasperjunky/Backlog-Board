@@ -7,6 +7,12 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 ## [Unreleased]
 
 ### Added
+- **Close or annotate a card from Cursor.** Two new tools in the Cursor MCP server,
+  `backlog_done` and `backlog_note`, queue the change in the backlog file. Claude Code
+  shows *N changes from Cursor waiting* under the prompt, puts them on the board at your
+  next message (a new `applied` tool then clears them from the queue), and says what it
+  did. Only those two changes can be queued, for cards in the local copy, and their text
+  is data.
 - **Backup and restore on the board.** *Backup ▾* in the toolbar downloads every card (the
   archive included) as a `.json` file, and restores from one: it shows how many of the
   file's cards are missing from the board and adds those when you confirm. It never

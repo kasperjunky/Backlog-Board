@@ -65,7 +65,7 @@ try {
     ok(/backlog_add/.test(init.result.instructions), 'instructions mention backlog_add')
     srv.notify('notifications/initialized')
     const list = await srv.request('tools/list', {})
-    eq(list.result.tools.map(t => t.name), ['backlog_add', 'backlog_inbox', 'backlog_item', 'backlog_cards', 'backlog_board'])
+    eq(list.result.tools.map(t => t.name), ['backlog_add', 'backlog_inbox', 'backlog_item', 'backlog_cards', 'backlog_board', 'backlog_done', 'backlog_note'])
     eq((await srv.request('ping')).result, {})
     const older = await srv.request('initialize', { protocolVersion: '2024-11-05' })
     eq(older.result.protocolVersion, '2024-11-05', 'older client version honored')
@@ -221,6 +221,54 @@ try {
     const c = (await srv.request('tools/call', { name: 'backlog_item', arguments: { number: '24' } })).result.content
     eq(c.filter(x => x.type === 'image').length, 1, 'the present image still comes')
     ok(c.some(x => x.type === 'text' && /1 attached image\(s\) are not in the local copy/.test(x.text)), 'the missing one is reported')
+  })
+  await test('backlog_done and backlog_note queue changes for Claude Code, and the card lists show them', async () => {
+    const h5 = join(work, 'home5'), proj5 = join(work, 'proj5'); mkdirSync(proj5, { recursive: true })
+    process.env.BACKLOG_HOME = h5
+    try {
+      const call = (name, args) => mod.callTool(name, args || {}, proj5)
+      // no local copy of the board's cards yet: nothing is recorded
+      ok(/no local copy[\s\S]*Nothing was recorded/.test(call('backlog_done', { number: '24' }).text), 'needs the local copy')
+      mkdirSync(join(h5, '.claude', 'backlogs'), { recursive: true })
+      const p = mod.backlogFileFor(proj5)
+      writeFileSync(p, JSON.stringify({ nextId: 3, known: [], knownNames: [], inbox: [], boardUrl: 'https://claude.ai/artifact/Board555', cwd: proj5, boardTemplate: '25b4f427', welcomed: true }))
+      const dir = mod.mirrorDirFor(proj5); mkdirSync(dir, { recursive: true })
+      ok(dir.startsWith(h5), 'local copy folder is inside the throwaway home')
+      writeFileSync(join(dir, 'cards.json'), JSON.stringify({ board: 'https://claude.ai/artifact/Board555', syncedAt: '2026-11-28T10:00:00Z', cards: [
+        { num: 24, id: 'c24', name: 'A card to finish', priority: 'important', status: 'todo' },
+        { num: 1000, id: 'c1000', name: 'Series card', priority: 'nice', status: 'doing' },
+      ] }))
+      // refused: a card that is not in the copy, a note without text, no number
+      ok(/Nothing was recorded: card #99 is not among the open cards/.test(call('backlog_done', { number: '99' }).text), 'unknown card')
+      ok(call('backlog_note', { number: '24' }).isError, 'a note needs text')
+      ok(call('backlog_done', { number: 'nope' }).isError, 'a number is needed')
+      eq(JSON.parse(readFileSync(p, 'utf8')).outbox, undefined, 'refused calls queue nothing')
+      // queued
+      const d = call('backlog_done', { number: '#24', result: '  Shipped in  v1.2  ' })
+      ok(/^Marked card #24 "A card to finish" as done, with the result: Shipped in v1\.2\. It reaches the board the next time Claude Code runs/.test(d.text), d.text)
+      const n = call('backlog_note', { number: 'A1', text: 'Blocked on the API change' })
+      ok(/^Added the note to card #A1 "Series card"\./.test(n.text), n.text)
+      const f = JSON.parse(readFileSync(p, 'utf8'))
+      eq(f.outbox.map(o => [o.kind, o.num, o.text]), [['done', 24, 'Shipped in v1.2'], ['note', 1000, 'Blocked on the API change']])
+      ok(f.outbox.every(o => /^[a-z0-9]{4,24}$/.test(o.id) && /^\d{4}-\d{2}-\d{2}T/.test(o.at)) && f.outbox[0].id !== f.outbox[1].id, 'ids and times')
+      eq([f.inbox.length, f.boardUrl, f.nextId, f.boardTemplate, f.welcomed], [0, 'https://claude.ai/artifact/Board555', 3, '25b4f427', true], 'nothing else in the file changed')
+      // the same change twice is queued once
+      ok(/already marked done here/.test(call('backlog_done', { number: '24' }).text), 'done twice')
+      ok(/already waiting/.test(call('backlog_note', { number: '#A1', text: 'Blocked on the  API change' }).text), 'same note twice')
+      eq(JSON.parse(readFileSync(p, 'utf8')).outbox.length, 2)
+      // Cursor sees what is waiting
+      const list = call('backlog_cards').text
+      ok(/#24  A card to finish  \(important, to do\) — marked done here, waiting for Claude Code/.test(list), list)
+      ok(/#A1  Series card  \(nice, in progress\) — 1 note added here, waiting for Claude Code/.test(list), list)
+      const item = call('backlog_item', { number: '24' }).content[0].text
+      ok(/Waiting for Claude Code to put on the board \(made here in Cursor\):\n  - marked done: Shipped in v1\.2/.test(item), item)
+      // a capture keeps the queue
+      ok(/^Added #3 /.test(call('backlog_add', { name: 'Unrelated capture' }).text), 'capture')
+      eq(JSON.parse(readFileSync(p, 'utf8')).outbox.length, 2, 'the queue survives a capture')
+      // only the two kinds, with a well-formed id, count as entries
+      eq(mod.normOutbox([{ id: 'oabc1', kind: 'done', num: 5, text: '  x  ' }, { id: 'oabc2', kind: 'delete', num: 5 }, { id: 'BAD ID', kind: 'done', num: 5 }, { id: 'oabc3', kind: 'note', num: 5, text: '' }, { id: 'oabc4', kind: 'done', num: -1 }, 'junk', null]),
+         [{ id: 'oabc1', kind: 'done', num: 5, text: 'x', at: '' }])
+    } finally { process.env.BACKLOG_HOME = home }
   })
   await test('the local copy can never point the server at other files', async () => {
     const dir = mirrorFor(project)

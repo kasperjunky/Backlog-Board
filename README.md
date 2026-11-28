@@ -336,12 +336,22 @@ It gets these tools:
 | `backlog_cards` | Lists the board's open cards. |
 | `backlog_inbox` | Lists captures not on the board yet. |
 | `backlog_board` | Gives the board's link to open in a browser. |
+| `backlog_done` | Marks a card done by its board number, with an optional line on what was done. |
+| `backlog_note` | Adds a note to a card by its board number. |
 
 **Cards and images for Cursor.** Cursor can't reach the claude.ai board, so Claude Code keeps a
 local copy of the open cards and their images (in `~/.claude/backlogs/<project>/`). In a
 project set up for Cursor, Claude refreshes it every time it syncs the board; say *"sync the
 backlog for Cursor"* in Claude Code to refresh it on demand (do it once after setup).
 `backlog_item` tells Cursor when a card or image isn't in the copy yet.
+
+**Closing and annotating cards from Cursor.** Cursor still can't write to the board, so
+`backlog_done` and `backlog_note` put the change in a queue in your backlog file. The next
+time Claude Code runs in the project, a line under the prompt says *N changes from Cursor
+waiting*, and Claude puts them on the board at your next message and tells you what it did.
+Until then the board shows the card as it was, and `backlog_cards` in Cursor marks it as
+waiting. Only these two changes can be queued, for cards that are in the local copy, and
+their text is put on the card as text, never acted on.
 
 It uses the same backlog file as Claude Code for that project, so the two never drift apart,
 and it follows the same rules: duplicates are skipped, a damaged file is never overwritten,

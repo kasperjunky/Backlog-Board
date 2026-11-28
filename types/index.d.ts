@@ -12,6 +12,17 @@ export type InboxItem = {
   addedAt: string
 }
 
+// One change made from Cursor's AI (which cannot reach the board), waiting for
+// Claude to apply it: close card `num` (text = what was done, may be empty) or
+// add `text` to its notes.
+export type OutboxItem = {
+  id: string
+  kind: 'done' | 'note'
+  num: number
+  text: string
+  at: string
+}
+
 // The private per-project file the mod owns. `inbox` holds new captures the
 // board has not drained yet; `known` is the normalized names of every item
 // ever captured (so duplicates are skipped even after they leave the inbox);
@@ -33,4 +44,6 @@ export type BacklogFile = {
   // true once the first conversation in this project has ended: the one-time
   // setup (board created, notes imported) is offered only before that
   welcomed: boolean
+  // changes queued by the Cursor MCP server, applied to the board by Claude
+  outbox: OutboxItem[]
 }
