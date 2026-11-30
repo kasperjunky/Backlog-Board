@@ -790,7 +790,7 @@ function guideText(s: { mirrorPath: string; boardTemplate: string; importSources
     'Confirm in one line. Upgrade only this project’s BOARD, or a board the user ' +
     'names. Boards are per-project copies of the page: a plugin update never ' +
     'changes a published board by itself, so this is how one catches up.\n' +
-    'WORK ON A PICK: the board’s "▶ Work on this" button saves the person’s pick ' +
+    'WORK ON A PICK: the board’s "Work on this" button saves the person’s pick ' +
     'privately, in the doc `data/users/me` → `handoff` = { itemId, … } (each person ' +
     'has their own; older boards use the shared `handoff/current` instead). When ' +
     'the user says "start my backlog pick", "work on the item I picked", "start ' +

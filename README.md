@@ -23,8 +23,8 @@ Kanban board of everything you've saved for that project.
   lanes (Urgent / Important / Nice to have) plus an Archive. Drag cards to reorder or
   re-prioritize, click to edit the name, note, value, effort, or status, and mark cards
   done to archive them.
-- **Due dates.** Give a card a date with 📅; it turns amber when it's close and red when
-  overdue, and an *Overdue* tile counts them. Search, filters and sort are remembered in
+- **Due dates.** Give a card a date with its calendar button; it turns amber when it's close
+  and red when overdue, and the stats line counts the overdue ones. Search, filters and sort are remembered in
   your browser, and the archive offers to clear cards finished more than 30 days ago.
 - **Quick commands.** `/backlog` shows your board's link and anything not on it yet;
   `/backlog add <task> !urgent` captures without asking Claude (`!important`, `!nice` work
@@ -34,7 +34,7 @@ Kanban board of everything you've saved for that project.
 - **Nothing gets lost.** If a capture hasn't reached the board yet, a line under the prompt
   says so (e.g. *2 backlog items not on the board yet — say "show backlog" to sync*) and
   clears itself once they're synced.
-- **Hand work back to Claude.** Click **▶ Work on this** on any card and tell Claude
+- **Hand work back to Claude.** Click **Work on this** on any card and tell Claude
   *"start my backlog pick"* — Claude reads what you picked and starts working on it.
 - **Private and per-project.** Captures live in a per-project file under your home
   (`~/.claude/backlogs/`), never inside the repo you're working in. Each project gets
@@ -51,9 +51,9 @@ Kanban board of everything you've saved for that project.
    you the list and adds the ones you pick. A line under the prompt says this is coming.
 3. **Capture something.** Say *"save to backlog: add dark mode, it's the top user request"*,
    or type `/backlog add Add dark mode !important`. *"show backlog"* opens the board any time.
-4. **Hand a card back.** On the board, click **▶ Work on this** on a card, then tell Claude
+4. **Hand a card back.** On the board, click **Work on this** on a card, then tell Claude
    *"start my backlog pick"*. When Claude finishes, the card moves to the Archive with a
-   ✓ line saying what was done.
+   result line saying what was done.
 
 ### What to say to Claude
 
@@ -66,7 +66,7 @@ Kanban board of everything you've saved for that project.
 | *"start my backlog pick"* (the board says *"start my pick"* — either works) | Claude reads the card you picked, says which one it's starting, and gets to work. |
 | *"work on the dark mode item"* | Same, for a card you name instead of picking. |
 | *"do item #23"* / *"work on #A4"* | Same, for the card with that number on the board. |
-| *"sync projects"* / *"update the project switcher"* | Refreshes the **Projects ▾** list from all your project boards. |
+| *"sync projects"* / *"update the project switcher"* | Refreshes the **Projects** list from all your project boards. |
 | *"upgrade my board"* | Republishes this project's board from the current page, keeping its name. Normally you never need it: see [Board updates](#board-updates). |
 
 ### Board updates
@@ -95,7 +95,7 @@ its first line what they show.
 | `/backlog import` | Pulls open tasks out of your notes (Claude's memory for the project, `CLAUDE.md`, `TODO`/`BACKLOG`/`ROADMAP` files) onto the board, after you confirm the list. |
 | `/backlog done #X [what was done]` | Closes card #X on the board at Claude's next message — status done, finished today, and the text (if given) as its ✓ result line. `/backlog close` is the same. |
 | `/backlog note #X <text>` | Appends the text to card #X's note on the board at Claude's next message. |
-| `/backlog issue #X [context]` | Promotes card #X to a GitHub Issue in this repo: Claude drafts it from the card (name, note, subtasks as a task list, comments), shows you the draft, and on your yes runs `gh issue create`, then puts the issue URL on the card as its 🔗 link. Needs the `gh` CLI, signed in. `/backlog promote` is the same. |
+| `/backlog issue #X [context]` | Promotes card #X to a GitHub Issue in this repo: Claude drafts it from the card (name, note, subtasks as a task list, comments), shows you the draft, and on your yes runs `gh issue create`, then puts the issue URL on the card as its link. Needs the `gh` CLI, signed in. `/backlog promote` is the same. |
 | `/backlog issues` | Syncs with this repo's GitHub Issues at Claude's next message, both ways: a card whose linked issue was closed is closed (with *GitHub issue #N closed* as its ✓ line), and the repo's open issues that aren't on the board yet are listed for you to pick which become cards. Needs the `gh` CLI, logged in. |
 | `/backlog use` | Shows which board this project uses. `/backlog use repo` joins the team board linked in the repo, `/backlog use <board link>` uses any shared board, `/backlog use own` goes back to your own. |
 | `/backlog team` | Makes this project's board the repo's team board (see [Team boards](#team-boards)). |
@@ -120,83 +120,90 @@ comes #AA1). A card added on the board shows its number a moment after it appear
 **Editing a card.** Everything on a card is clickable:
 
 - **Name** and **"Why it matters" note** — click to edit, Enter to save.
-- **Value** (the five dots) — how worthwhile it is, 1–5. Click the current dot again to lower it.
+- **Value** (the five-step bar) — how worthwhile it is, 1–5. Click a step to set it; click the
+  current step again to lower it.
 - **Effort** (S / M / L / XL) — click to cycle.
 - **Status** (*To do* / *In progress*) — click to toggle.
 - **+ Subtask** — adds a checklist with a progress bar. Tick items off, click one to rename
-  it, ✕ to remove it.
-- **💬** — open the card's comment thread. Anyone who can use the board can add a comment
+  it, the cross to remove it.
+- **Comments** (the speech bubble) — open the card's comment thread. Anyone who can use the board can add a comment
   (Enter posts it); each shows who wrote it and when; you can remove your own (the board's
   owner can remove any). On a team board this is how you talk about someone else's card
   without rewriting their note, and Claude reads the thread when it picks the card up.
-- **📅** — set a due date. The chip reads *Due Jan 12*, turns amber within 3 days (*Due
+- **Due date** (the calendar) — set a due date. The chip reads *Due Jan 12*, turns amber within 3 days (*Due
   tomorrow*), and red once it's past (*Overdue 4d*). Click it to change or remove the date.
-- **🔗** — attach a link (a PR, issue, commit or branch). It shows as a short chip like
+- **Link** (the chain) — attach a link (a PR, issue, commit or branch). It shows as a short chip like
   *PR #12* or *commit abc1234*. Only `http(s)` links are accepted.
-- **🖼** — add images (PNG, JPEG, GIF or WebP, up to 10 MB each, 8 per card). You can also
+- **Images** (the picture) — add images (PNG, JPEG, GIF or WebP, up to 10 MB each, 8 per card). You can also
   **drop** image files onto a card or **paste** a screenshot while editing one. Thumbnails
   appear under the note; click one to view it full size (← → to step through, Esc to close).
-  Remove one with its ✕ (asks first). When you hand a card with images to Claude, it looks at
+  Remove one with its cross (asks first). When you hand a card with images to Claude, it looks at
   them too.
-- **●** (the colored dot) — recolor the card from a palette or a custom color; *Default*
-  goes back to the lane color.
-- **▾** — collapse the card to just its name.
-- **✓** — mark it done (it moves to the Archive). **✕** — delete it. The card goes at once and a
+- **Color** (the colored dot) — give the card a color from a palette or a custom one, to
+  make it stand out; *Default* removes it.
+- **Collapse** (the arrow by the name) — collapse the card to just its name.
+- **Done** (the check mark) — mark it done (it moves to the Archive). **Delete** (the cross)
+  — delete it. The card goes at once and a
   toast offers **Undo** for 10 seconds; Undo puts it back exactly as it was, number and images
   included.
 
 **Moving cards.** Drag a card to reorder it or drop it in another lane. On a phone, tablet or
-keyboard, use the **⇅** button at the card's top right instead: it opens **↑ Up**, **↓ Down**
+keyboard, use the **move** button (two arrows) at the card's top right instead: it opens **↑ Up**, **↓ Down**
 and buttons for the other lanes. With the keyboard, **Alt+↑ / Alt+↓** moves the card you're
 on, and **N** opens a new card in its lane. Moving is paused while a search, filter or the quick-wins sort is on, so the order you
 see is always the real one.
 
-**Picking a card for Claude.** **▶ Work on this** marks the card *📌 Picked for Claude* and
+**Picking a card for Claude.** **Work on this** marks the card *Picked for Claude* and
 shows a bar at the top; tell Claude *"start my backlog pick"*. **Clear** un-picks it.
+
+**The look.** Lanes are soft panels and cards are quiet surfaces. Color is kept for what it
+means: the dot beside a lane's name, a card you gave a color, *In progress*, and a due date
+that is close or past. The icons are drawn in the text color, so they look the same on every
+system and in every palette.
 
 **The toolbar.**
 
-- **🎨 Theme ▾** — recolor the whole board: *Warm* (the default — cream in light mode, a slate
-  page with warm brown cards in dark mode), *Ocean*, *Forest*,
+- **Theme** — recolor the whole board: *Warm* (the default — cream in light mode, a warm
+  near-black in dark mode), *Ocean*, *Forest*,
   *Grape*, *Mono* or *High contrast*, plus **Auto / Light / Dark** (Auto follows your system
   or Claude's own light/dark setting). The choice is saved on the board, so it looks the
   same on every device and for anyone you share it with. Every palette meets contrast
   guidelines in both light and dark. Under **Custom colors** you can also pick your own
-  **Background** (the page, lane panels, tiles and menus follow it) and **Cards** color, on
+  **Background** (the page, lane panels and menus follow it) and **Cards** color, on
   top of any palette — kept separately for light and dark mode, with **Reset** to undo and a
   warning if a color would make text hard to read.
-- **Projects ▾** — jump to another project's board. The list is refreshed whenever you open
+- **Projects** — jump to another project's board. The list is refreshed whenever you open
   the backlog or say *"sync projects"*.
 - **Search** — matches card names and notes.
 - **Effort** and **Status** filters — show only the cards you pick; *Showing N of M* says how
   many are hidden. **Clear filters** resets them.
-- **Sort: Manual / Quick wins ★** — *Quick wins* orders each lane by value ÷ effort (S counts
-  1, M 2, L 3, XL 4). Cards scoring 2.5 or more get a ★ either way.
-- **⬇ Export .md** — downloads the whole board as `backlog.md` (or shows it to copy).
+- **Sort: Manual / Quick wins** — *Quick wins* orders each lane by value ÷ effort (S counts
+  1, M 2, L 3, XL 4). Cards scoring 2.5 or more get a star either way.
+- **Export .md** — downloads the whole board as `backlog.md` (or shows it to copy).
 - **The board's name** — a new board is called *<project folder> Backlog*, so the boards of
   several projects can be told apart in Claude's list of artifacts. Click the heading (or
-  **✎**) to rename it on the page; the owner and Editors can. Claude's list shows the
+  the pencil beside it) to rename it on the page; the owner and Editors can. Claude's list shows the
   page's title, which only a republish changes, so after renaming on the page tell Claude
   *"rename the board"* — or do both at once with `/backlog name <name>`.
-- **Backup ▾** — *Download a backup* saves every card, the archive included, as one
+- **Backup** — *Download a backup* saves every card, the archive included, as one
   `.json` file. *Restore from a backup…* reads such a file, tells you how many of its
   cards are missing from the board, and adds those when you confirm. It never changes or
   removes a card that exists, so an old or wrong file can't damage a board. Use it to get
   back cards someone deleted, or to carry a board's cards onto another board (images stay
   with the board they were uploaded to).
-- **Hide controls / Show controls** (next to the title) — folds away the intro, toolbar and
-  stats so the lanes start at the top. While folded it says *filters on* if anything is
+- **Hide controls / Show controls** (next to the title) — folds away the toolbar and stats so the
+  lanes start at the top. While folded it says *filters on* if anything is
   filtering the board.
 
 Your search, filters, sort and the folded/unfolded state are remembered in your browser.
 
-**Stats.** The strip above the lanes shows **Active**, **In progress**, **Done · 7d**,
+**Stats.** The line above the lanes shows **Active**, **In progress**, **Done · 7d**,
 **Oldest active** (red at 14 days or more; hover for its name), **Avg age**, and **Overdue**
 (hover for the names).
 
-**Archive.** Finished cards, newest first, each with its note and Claude's ✓ result line
+**Archive.** Finished cards, newest first, each with its note and Claude's result line
 (any links in it are clickable).
-**↺** puts a card back on the board; **✕** deletes it, with the same 10-second **Undo**. When cards were
+The arrow puts a card back on the board; the cross deletes it, with the same 10-second **Undo**. When cards were
 finished more than 30 days ago, a **Remove N cards done more than 30 days ago** button
 clears them in one go (also asks first).
 
@@ -224,11 +231,11 @@ You can also join any board you've been given with `/backlog use <board link>`.
 
 **On a team board:**
 
-- **👤 Assignee.** Click 👤 on a card to assign it — to yourself, someone already on the
-  board, or anyone you find by name. *▶ Work on this* assigns the card to you.
+- **Assignee.** Click the person icon on a card to assign it — to yourself, someone already on the
+  board, or anyone you find by name. *Work on this* assigns the card to you.
 - **Added by.** Cards someone else added say *by Ana*.
 - **Mine.** A toolbar filter that shows only the cards assigned to you.
-- **Your own pick.** Each person's *▶ Work on this* pick is private to them, so teammates'
+- **Your own pick.** Each person's *Work on this* pick is private to them, so teammates'
   picks never overwrite each other.
 - **Who can change what.** Anyone the board is shared with as a Contributor can add, edit,
   move and delete cards. The theme, colors and project list can be changed only by the
@@ -322,7 +329,7 @@ them out; say *"show backlog"* there).
 newer installed (no Claude Code needed for this part):
 
 ```
-npx -y github:kasperjunky/Backlog-Board#backlog--v0.15.0 setup
+npx -y github:kasperjunky/Backlog-Board#backlog--v0.16.0 setup
 ```
 
 That writes two files into the project's `.cursor/` folder (keeping anything already there):
@@ -336,7 +343,7 @@ That writes two files into the project's `.cursor/` folder (keeping anything alr
     "mcpServers": {
       "backlog": {
         "command": "npx",
-        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.15.0", "--project", "${workspaceFolder}"]
+        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.16.0", "--project", "${workspaceFolder}"]
       }
     }
   }

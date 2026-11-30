@@ -1,12 +1,14 @@
 <title>Backlog Board</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
-  /* Layout: a fixed header over three priority lanes that scroll as one board,
-     with a collapsible archive shelf below. Cards are priority-tinted. */
+  /* Layout: a header over three priority lanes that scroll as one board, with a
+     collapsible archive shelf below. Lanes are soft panels and cards are quiet
+     surfaces; color is kept for meaning: the lane's dot, a recolored card,
+     "In progress", a due date that is close or past. */
   :root {
     --bg: #f6f4ee;
     --surface: #fffefb;
-    --surface-2: #f0ede4;
+    --surface-2: #eeeae1;
     --fg: #211d17;
     --muted: #6f675a;
     --gold: #a87400;
@@ -17,64 +19,60 @@
     --urgent-fg: #ffffff;
 
     --urgent: #cf4636;
-    --urgent-soft: #fbe9e5;
-    --urgent-line: #f0c3b9;
     --important: #2f6aa8;
-    --important-soft: #e6eef7;
-    --important-line: #bcd2ea;
     --nice: #2d8a66;
-    --nice-soft: #e2f1ea;
-    --nice-line: #b9ddcb;
 
     --shadow: 0 1px 2px rgba(33,29,23,.06), 0 4px 14px rgba(33,29,23,.07);
+    --card-line: transparent; --card-shadow: 0 1px 2px rgba(50,38,16,.07), 0 3px 10px rgba(50,38,16,.05);
     --card: var(--surface);
-    --card-tint: 55%;
     --card-muted: var(--muted);
     --card-accent: var(--accent);
-    --radius: 14px;
+    --radius: 16px;
+    /* a neutral wash for chips and hover states: it sits on any surface or card color */
+    --tint: color-mix(in srgb, var(--fg) 8%, transparent);
     --font-display: "Fraunces", Georgia, "Times New Roman", serif;
     --font-body: "Hanken Grotesk", system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #1b1f22;
-      --surface: #212528;
-      --surface-2: #282b2e;
-      --fg: #f1ece2;
-      --muted: #a79d8c;
+      --bg: #181715;
+      --surface: #272522;
+      --surface-2: #1f1d1b;
+      --fg: #ece8e0;
+      --muted: #a8a092;
       --gold: #e0b015;
-      --line: #373a3b;
-      --line-strong: #4a4c4c;
-      /* cards: warm brown, with note text and accent lifted to stay readable on it */
-      --card: #624f32; --card-tint: 12%; --card-muted: #c3bcb1; --card-accent: #b9b6f5;
-      --accent: #938eef;
+      --line: #33302b;
+      --line-strong: #48443d;
+      --card: var(--surface); --card-muted: var(--muted); --card-accent: var(--accent);
+      --accent: #a29df2;
       --accent-fg: #15120d;
       --urgent-fg: #15120d;
-      --urgent: #ef8a7b; --urgent-soft: #35211d; --urgent-line: #5a332b;
-      --important: #83b2e6; --important-soft: #182533; --important-line: #2b4059;
-      --nice: #72c7a1; --nice-soft: #15271f; --nice-line: #27483a;
+      --urgent: #ef8a7b;
+      --important: #83b2e6;
+      --nice: #72c7a1;
       --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.35);
+    --card-line: var(--line); --card-shadow: none;
       color-scheme: dark;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #1b1f22;
-    --surface: #212528;
-    --surface-2: #282b2e;
-    --fg: #f1ece2;
-    --muted: #a79d8c;
+    --bg: #181715;
+    --surface: #272522;
+    --surface-2: #1f1d1b;
+    --fg: #ece8e0;
+    --muted: #a8a092;
     --gold: #e0b015;
-    --line: #373a3b;
-    --line-strong: #4a4c4c;
-    /* cards: warm brown, with note text and accent lifted to stay readable on it */
-    --card: #624f32; --card-tint: 12%; --card-muted: #c3bcb1; --card-accent: #b9b6f5;
-    --accent: #938eef;
+    --line: #33302b;
+    --line-strong: #48443d;
+    --card: var(--surface); --card-muted: var(--muted); --card-accent: var(--accent);
+    --accent: #a29df2;
     --accent-fg: #15120d;
     --urgent-fg: #15120d;
-    --urgent: #ef8a7b; --urgent-soft: #35211d; --urgent-line: #5a332b;
-    --important: #83b2e6; --important-soft: #182533; --important-line: #2b4059;
-    --nice: #72c7a1; --nice-soft: #15271f; --nice-line: #27483a;
+    --urgent: #ef8a7b;
+    --important: #83b2e6;
+    --nice: #72c7a1;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.35);
+    --card-line: var(--line); --card-shadow: none;
     color-scheme: dark;
   }
 
@@ -83,7 +81,7 @@
   :root.mode-light {
     --bg: #f6f4ee;
     --surface: #fffefb;
-    --surface-2: #f0ede4;
+    --surface-2: #eeeae1;
     --fg: #211d17;
     --muted: #6f675a;
     --gold: #a87400;
@@ -93,36 +91,31 @@
     --accent-fg: #ffffff;
     --urgent-fg: #ffffff;
     --urgent: #cf4636;
-    --urgent-soft: #fbe9e5;
-    --urgent-line: #f0c3b9;
     --important: #2f6aa8;
-    --important-soft: #e6eef7;
-    --important-line: #bcd2ea;
     --nice: #2d8a66;
-    --nice-soft: #e2f1ea;
-    --nice-line: #b9ddcb;
     --shadow: 0 1px 2px rgba(33,29,23,.06), 0 4px 14px rgba(33,29,23,.07);
-    --card: var(--surface); --card-tint: 55%; --card-muted: var(--muted); --card-accent: var(--accent);
+    --card-line: transparent; --card-shadow: 0 1px 2px rgba(50,38,16,.07), 0 3px 10px rgba(50,38,16,.05);
+    --card: var(--surface); --card-muted: var(--muted); --card-accent: var(--accent);
     color-scheme: light;
   }
   :root.mode-dark {
-    --bg: #1b1f22;
-    --surface: #212528;
-    --surface-2: #282b2e;
-    --fg: #f1ece2;
-    --muted: #a79d8c;
+    --bg: #181715;
+    --surface: #272522;
+    --surface-2: #1f1d1b;
+    --fg: #ece8e0;
+    --muted: #a8a092;
     --gold: #e0b015;
-    --line: #373a3b;
-    --line-strong: #4a4c4c;
-    /* cards: warm brown, with note text and accent lifted to stay readable on it */
-    --card: #624f32; --card-tint: 12%; --card-muted: #c3bcb1; --card-accent: #b9b6f5;
-    --accent: #938eef;
+    --line: #33302b;
+    --line-strong: #48443d;
+    --card: var(--surface); --card-muted: var(--muted); --card-accent: var(--accent);
+    --accent: #a29df2;
     --accent-fg: #15120d;
     --urgent-fg: #15120d;
-    --urgent: #ef8a7b; --urgent-soft: #35211d; --urgent-line: #5a332b;
-    --important: #83b2e6; --important-soft: #182533; --important-line: #2b4059;
-    --nice: #72c7a1; --nice-soft: #15271f; --nice-line: #27483a;
+    --urgent: #ef8a7b;
+    --important: #83b2e6;
+    --nice: #72c7a1;
     --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.35);
+    --card-line: var(--line); --card-shadow: none;
     color-scheme: dark;
   }
 
@@ -147,30 +140,30 @@
     margin: 0 auto;
   }
 
-  header.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  header.top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 14px; }
   .title { display: flex; flex-direction: column; gap: 2px; }
   .title h1 {
     font-family: var(--font-display);
     font-optical-sizing: auto;
     font-weight: 600;
-    font-size: clamp(28px, 5vw, 40px);
-    letter-spacing: -0.01em;
+    font-size: 27px;
+    letter-spacing: -0.005em;
     margin: 0;
     text-wrap: balance;
   }
   .title h1.editable { cursor: text; }
   .title h1 .nameinput { font: inherit; color: inherit; letter-spacing: inherit; background: transparent; border: 0; border-bottom: 2px solid currentColor; border-radius: 0; padding: 0; margin: 0; width: 100%; min-width: 0; max-width: 22ch; }
-  .renamebtn { font: inherit; font-size: 15px; line-height: 1; color: inherit; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 6px 8px; cursor: pointer; opacity: .55; }
-  .renamebtn:hover, .renamebtn:focus-visible { opacity: 1; border-color: currentColor; }
-  .namehint { font-size: 13px; opacity: .8; margin: 2px 0 0; }
+  .renamebtn { display: inline-flex; align-items: center; color: var(--muted); background: transparent; border: 0; border-radius: 8px; padding: 6px; cursor: pointer; }
+  .renamebtn:hover { color: var(--fg); background: var(--tint); }
+  .namehint { font-size: 13px; margin: 2px 0 0; }
   .title p { margin: 0; color: var(--muted); font-size: 14px; }
-  .titlerow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-  .mintoggle { font: inherit; font-size: 12px; font-weight: 600; color: var(--muted); background: transparent; border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
-  .mintoggle:hover { color: var(--fg); border-color: var(--accent); }
+  .titlerow { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+  .mintoggle { font: inherit; font-size: 12.5px; font-weight: 550; color: var(--muted); background: transparent; border: 0; border-radius: 8px; padding: 5px 9px; margin-left: 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .mintoggle:hover { color: var(--fg); background: var(--tint); }
   .mintoggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .mintoggle .mt-note { color: var(--accent); }
-  .titlerow .helpbtn { font: inherit; font-size: 12px; font-weight: 600; color: var(--accent); background: transparent; border: 1px solid color-mix(in srgb, var(--accent) 45%, var(--line-strong)); border-radius: 999px; padding: 3px 11px; cursor: pointer; display: inline-flex; align-items: center; }
-  .titlerow .helpbtn:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+  .titlerow .helpbtn { font: inherit; font-size: 12.5px; font-weight: 550; color: var(--muted); background: transparent; border: 0; border-radius: 8px; padding: 5px 9px; cursor: pointer; display: inline-flex; align-items: center; }
+  .titlerow .helpbtn:hover { color: var(--fg); background: var(--tint); }
   .titlerow .helpbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .help-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.45); display: flex; align-items: center; justify-content: center; padding: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) max(16px, env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); z-index: 55; }
   .help-card { background: var(--surface); color: var(--fg); border: 1px solid var(--line-strong); border-radius: 12px; width: min(720px, 100%); max-height: min(86vh, 900px); display: flex; flex-direction: column; box-shadow: var(--shadow); overflow: hidden; }
@@ -183,36 +176,32 @@
   .help-body b { font-weight: 650; }
   .help-body code, .help-body kbd { font-family: var(--font-body); font-weight: 650; font-size: 12.5px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; white-space: nowrap; }
   /* Collapsed: only the title row (and any pick/banner) stays above the lanes. */
-  .wrap.compact .title p, .wrap.compact .legend, .wrap.compact #toolbar, .wrap.compact #stats { display: none; }
+  .wrap.compact #toolbar, .wrap.compact #stats { display: none; }
   .wrap.compact header.top { margin-bottom: 14px; }
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; font-size: 12.5px; color: var(--muted); }
-  .legend .dot { display: inline-flex; align-items: center; gap: 6px; }
-  .legend .swatch { width: 11px; height: 11px; border-radius: 3px; }
 
-  .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; }
-  .stat { flex: 1 1 110px; min-width: 100px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
-  .statn { font-family: var(--font-display); font-optical-sizing: auto; font-weight: 600; font-size: 22px; line-height: 1.1; letter-spacing: -0.01em; }
+  .stats { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 2px 16px; }
+  .stat { display: flex; align-items: baseline; gap: 6px; }
+  .statn { font-size: 13.5px; font-weight: 650; font-variant-numeric: tabular-nums; }
   .statn.warn { color: var(--urgent); }
-  .statl { font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-top: 3px; }
+  .statl { font-size: 12.5px; color: var(--muted); }
 
-  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
+  .board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; align-items: start; }
   @media (max-width: 820px) { .board { grid-template-columns: 1fr; } }
 
-  .col { background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--radius); display: flex; flex-direction: column; min-width: 0; }
-  .col-head { display: flex; align-items: center; gap: 9px; padding: 13px 14px 11px; border-bottom: 1px solid var(--line); }
-  .col-head .pip { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  .col-head h2 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
-  .col-head .count { margin-left: auto; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 1px 9px; }
+  .col { background: var(--surface-2); border-radius: var(--radius); display: flex; flex-direction: column; min-width: 0; }
+  .col-head { display: flex; align-items: center; gap: 8px; padding: 14px 16px 2px; }
+  .col-head .pip { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+  .col-head h2 { margin: 0; font-size: 13.5px; font-weight: 650; }
+  .col-head .count { margin-left: auto; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
 
   .col[data-col="urgent"] .pip { background: var(--urgent); }
   .col[data-col="important"] .pip { background: var(--important); }
   .col[data-col="nice"] .pip { background: var(--nice); }
 
-  .list { list-style: none; margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 10px; min-height: 70px; border-radius: 0 0 var(--radius) var(--radius); transition: background .12s, min-height .12s; }
+  .list { list-style: none; margin: 0; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-height: 70px; border-radius: 0 0 var(--radius) var(--radius); transition: background .12s, min-height .12s; }
   .list.drop-active { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 
   /* Empty lanes collapse to a thin strip so they don't push real items down. */
-  .col[data-empty] .col-head { border-bottom-color: transparent; }
   .col[data-empty] .list { min-height: 0; padding-top: 2px; padding-bottom: 2px; }
   .col[data-empty] .list .empty { display: none; }
   /* …but expand into a real drop target while a card is being dragged. */
@@ -221,26 +210,24 @@
 
   .card {
     background: var(--card);
-    border: 1px solid var(--line);
-    border-left: 4px solid var(--line-strong);
-    border-radius: 11px;
-    padding: 11px 11px 9px;
-    box-shadow: var(--shadow);
+    border: 1px solid var(--card-line);
+    border-radius: 12px;
+    padding: 12px 12px 10px;
+    box-shadow: var(--card-shadow);
     cursor: grab;
-    display: flex; flex-direction: column; gap: 9px;
+    display: flex; flex-direction: column; gap: 8px;
     min-width: 0;
+    transition: border-color .16s ease-out;
   }
+  .card:hover { border-color: var(--line-strong); }
   /* text on a card reads against the card, not the page */
   .card, .arc-item { --muted: var(--card-muted); --accent: var(--card-accent); }
   .card:active { cursor: grabbing; }
   .card.dragging { opacity: .45; }
   .card.ghost { outline: 2px dashed var(--accent); outline-offset: 2px; opacity: .6; }
-  .card[data-p="urgent"] { border-left-color: var(--urgent); background: color-mix(in srgb, var(--urgent-soft) var(--card-tint), var(--card)); }
-  .card[data-p="important"] { border-left-color: var(--important); background: color-mix(in srgb, var(--important-soft) var(--card-tint), var(--card)); }
-  .card[data-p="nice"] { border-left-color: var(--nice); background: color-mix(in srgb, var(--nice-soft) var(--card-tint), var(--card)); }
 
   .card .row1 { display: flex; align-items: flex-start; gap: 8px; }
-  .card .name { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 550; outline: none; border-radius: 6px; padding: 1px 3px; margin: -1px -3px; word-break: break-word; }
+  .card .name { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.35; outline: none; border-radius: 6px; padding: 1px 3px; margin: -1px -3px; word-break: break-word; }
   .card .name:focus { background: var(--bg); box-shadow: 0 0 0 2px var(--accent); }
   .card .idtag { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; padding-top: 2px; }
 
@@ -250,13 +237,13 @@
 
   /* per-card collapse + custom color */
   .card .caret { flex: none; width: 18px; height: 18px; margin: 0 2px 0 -2px; border: none; background: transparent; color: var(--muted); cursor: pointer; font-size: 10px; line-height: 1; display: inline-flex; align-items: center; justify-content: center; border-radius: 5px; padding: 0; transition: transform .12s; }
-  .card .caret:hover { color: var(--fg); background: var(--surface-2); }
+  .card .caret:hover { color: var(--fg); background: var(--tint); }
   .card.collapsed .caret { transform: rotate(-90deg); }
   .card.collapsed { padding-bottom: 10px; }
   .card.collapsed .why, .card.collapsed .meta, .card.collapsed .worklane, .card.collapsed .resultline, .card.collapsed .checklist, .card.collapsed .linkedit { display: none; }
   .checklist { display: flex; flex-direction: column; gap: 5px; }
   .checklist .ck-prog { display: flex; align-items: center; gap: 7px; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .checklist .ck-bar { flex: 1; height: 5px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
+  .checklist .ck-bar { flex: 1; height: 4px; border-radius: 2px; background: var(--tint); overflow: hidden; }
   .checklist .ck-bar > i { display: block; height: 100%; background: var(--nice); border-radius: 3px; transition: width .15s; }
   .checklist .ck-row { display: flex; align-items: flex-start; gap: 7px; font-size: 12.5px; }
   .checklist .ck-row input[type="checkbox"] { margin: 2px 0 0; flex: none; accent-color: var(--accent); cursor: pointer; }
@@ -294,20 +281,20 @@
   .meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .dots { display: inline-flex; gap: 0; align-items: center; margin: -6px 0; }
   .dots .d { width: 24px; height: 24px; border: none; background: transparent; padding: 0; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; }
-  .dots .d::before { content: ""; width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--line-strong); box-sizing: border-box; }
-  .dots .d.on::before { background: var(--fg); border-color: var(--fg); }
-  .dots .d:hover::before { border-color: var(--fg); }
+  .dots .d::before { content: ""; width: 20px; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--fg) 22%, transparent); }
+  .dots .d.on::before { background: color-mix(in srgb, var(--fg) 82%, transparent); }
+  .dots .d:not(.on):hover::before { background: var(--muted); }
   .dots .lbl { font-size: 11px; color: var(--muted); margin-right: 2px; }
 
-  .chip { font-size: 11.5px; font-weight: 650; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 2px 8px; cursor: pointer; font-variant-numeric: tabular-nums; }
-  .chip:hover { border-color: var(--accent); }
+  .chip { font-size: 11.5px; font-weight: 600; border: 0; background: var(--tint); color: var(--muted); border-radius: 6px; padding: 3px 8px; cursor: pointer; font-variant-numeric: tabular-nums; }
+  .chip:hover { color: var(--fg); }
   .chip.effort { min-width: 30px; text-align: center; }
-  .chip.status[data-s="doing"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
+  .chip.status[data-s="doing"] { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--fg); }
 
   .card .actions { margin-left: auto; display: flex; gap: 4px; }
   .iconbtn { border: 1px solid transparent; background: transparent; color: var(--muted); border-radius: 7px; width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; line-height: 1; }
-  .iconbtn:hover { color: var(--fg); background: var(--surface-2); border-color: var(--line); }
-  .iconbtn.danger:hover { color: var(--urgent); border-color: var(--urgent-line); }
+  .iconbtn:hover { color: var(--fg); background: var(--tint); }
+  .iconbtn.danger:hover { color: var(--urgent); }
   .confirm { display: flex; gap: 6px; align-items: center; font-size: 12px; color: var(--muted); }
   .confirm button { font: inherit; font-size: 12px; border-radius: 6px; padding: 2px 8px; cursor: pointer; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); }
   .confirm button.yes { background: var(--urgent); border-color: var(--urgent); color: var(--urgent-fg); }
@@ -317,7 +304,7 @@
   .toast .tundo { font: inherit; font-size: 13px; font-weight: 600; border-radius: 8px; padding: 4px 10px; cursor: pointer; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--fg); }
   .toast .tundo:hover { border-color: var(--fg); }
   .toast .tx { font: inherit; font-size: 14px; line-height: 1; border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 4px 6px; border-radius: 6px; }
-  .toast .tx:hover { color: var(--fg); background: var(--surface-2); }
+  .toast .tx:hover { color: var(--fg); background: var(--tint); }
   .toast .tbar { position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px; border-radius: 2px; background: var(--line-strong); transform-origin: left; animation: toastbar linear forwards; }
   @keyframes toastbar { from { transform: scaleX(1); } to { transform: scaleX(0); } }
   @media (prefers-reduced-motion: reduce) { .toast .tbar { animation: none; } }
@@ -341,14 +328,14 @@
   .card .thread .cm-add input::placeholder { color: var(--muted); }
   .card .thread .cm-empty { font-size: 11.5px; color: var(--muted); }
   .card.collapsed .thread { display: none; }
-  .card .linkchip { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 7px; padding: 3px 9px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .card .linkchip:hover { background: color-mix(in srgb, var(--accent) 10%, transparent); }
-  .card .duechip { font: inherit; font-size: 12px; font-weight: 600; color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 7px; padding: 3px 9px; cursor: pointer; white-space: nowrap; }
-  .card .duechip:hover { border-color: var(--accent); }
-  .card .duechip.soon { color: var(--gold); border-color: color-mix(in srgb, var(--gold) 45%, var(--line)); }
-  .card .duechip.over { color: var(--urgent-fg); background: var(--urgent); border-color: var(--urgent); }
-  .card .dueadd { font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 1px dashed var(--line-strong); border-radius: 7px; padding: 3px 8px; cursor: pointer; }
-  .card .dueadd:hover { color: var(--fg); border-color: var(--accent); }
+  .card .linkchip { font-size: 12px; font-weight: 600; color: var(--accent); text-decoration: none; background: color-mix(in srgb, var(--accent) 12%, transparent); border-radius: 7px; padding: 4px 9px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .linkchip:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
+  .card .duechip { font: inherit; font-size: 12px; font-weight: 600; color: var(--fg); background: var(--tint); border: 0; border-radius: 7px; padding: 4px 9px; cursor: pointer; white-space: nowrap; }
+  .card .duechip:hover { background: color-mix(in srgb, var(--fg) 14%, transparent); }
+  .card .duechip.soon { color: var(--gold); }
+  .card .duechip.over { color: var(--urgent-fg); background: var(--urgent); }
+  .card .dueadd, .card .imgbtn, .card .assignadd { display: inline-flex; align-items: center; color: var(--muted); background: transparent; border: 0; border-radius: 7px; padding: 5px 6px; cursor: pointer; }
+  .card .dueadd:hover, .card .imgbtn:hover, .card .assignadd:hover { color: var(--fg); background: var(--tint); }
   .card .dueedit { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
   .card .dueedit input[type="date"] { font: inherit; font-size: 12px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--fg); border-radius: 6px; padding: 4px 7px; }
   .card .dueedit button { font: inherit; font-size: 11.5px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
@@ -358,10 +345,9 @@
   .arc-tools button { font: inherit; font-size: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 4px 11px; cursor: pointer; }
   .arc-tools button:hover { border-color: var(--accent); }
   .arc-tools button.yes { background: var(--urgent); border-color: var(--urgent); color: var(--urgent-fg); }
-  .card .assignchip { font: inherit; font-size: 12px; font-weight: 600; color: var(--fg); background: var(--surface); border: 1px solid var(--line-strong); border-radius: 999px; padding: 3px 10px; cursor: pointer; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .card .assignchip.mine { border-color: var(--accent); color: var(--accent); }
-  .card .assignchip:hover, .card .assignadd:hover { border-color: var(--accent); }
-  .card .assignadd { font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 1px dashed var(--line-strong); border-radius: 999px; padding: 3px 8px; cursor: pointer; }
+  .card .assignchip { font: inherit; font-size: 12px; font-weight: 600; color: var(--fg); background: var(--tint); border: 0; border-radius: 999px; padding: 4px 10px; cursor: pointer; max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .assignchip.mine { color: var(--accent); }
+  .card .assignchip:hover { background: color-mix(in srgb, var(--fg) 14%, transparent); }
   .card .byline { font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; }
   .card .assignbox { display: flex; flex-direction: column; gap: 6px; padding-top: 2px; }
   .card .assignbox input { width: 100%; font: inherit; font-size: 12px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--fg); border-radius: 6px; padding: 5px 8px; }
@@ -371,8 +357,6 @@
   .card .assignbox .as-row { display: flex; gap: 6px; }
   .card .assignbox .as-empty { font-size: 11.5px; color: var(--muted); }
   .card.collapsed .assignbox { display: none; }
-  .card .imgbtn { font: inherit; font-size: 12px; color: var(--muted); background: transparent; border: 1px dashed var(--line-strong); border-radius: 7px; padding: 3px 8px; cursor: pointer; }
-  .card .imgbtn:hover { color: var(--fg); border-color: var(--accent); }
   .card .imgstrip { display: flex; flex-direction: column; gap: 6px; }
   .card .img-row { display: flex; flex-wrap: wrap; gap: 6px; }
   .card .img-cell { position: relative; width: 64px; height: 64px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line-strong); background: var(--surface-2); flex: none; }
@@ -404,7 +388,7 @@
   .card .linkedit .le-err { font-size: 11.5px; color: var(--urgent); }
   .card .linkedit .le-btn { font: inherit; font-size: 11.5px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 6px; padding: 3px 10px; cursor: pointer; }
   .card .linkedit .le-btn.primary { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-  .workbtn { font: inherit; font-size: 12px; font-weight: 650; border: 1px solid var(--accent); color: var(--accent); background: transparent; border-radius: 8px; padding: 4px 11px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  .workbtn { font: inherit; font-size: 12px; font-weight: 600; border: 0; color: var(--fg); background: var(--tint); border-radius: 8px; padding: 5px 11px 5px 8px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; transition: background-color .16s ease-out, color .16s ease-out; }
   .workbtn:hover { background: var(--accent); color: var(--accent-fg); }
   .card.picked { outline: 2px solid var(--accent); outline-offset: 1px; }
   .pickedbadge { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 12px; font-weight: 700; color: var(--accent); }
@@ -418,31 +402,32 @@
   .pickbar .clr { margin-left: auto; font: inherit; font-size: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 3px 10px; cursor: pointer; }
   .pickbar .clr:hover { border-color: var(--accent); }
 
-  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 16px; padding: 9px 12px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; }
-  .toolbar .search { flex: 1 1 200px; min-width: 150px; font: inherit; font-size: 13.5px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 8px; padding: 7px 11px; }
+  .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+  .toolbar .search { flex: 1 1 240px; min-width: 150px; font: inherit; font-size: 13.5px; border: 1px solid transparent; background: var(--tint); color: var(--fg); border-radius: 10px; padding: 8px 12px; }
+  .toolbar .search::placeholder { color: var(--muted); opacity: 1; }
   .toolbar .search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 28%, transparent); }
-  .toolbar .filtergroup { display: inline-flex; align-items: center; gap: 5px; }
-  .toolbar .fglabel { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .toolbar .fchip { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 3px 9px; cursor: pointer; }
-  .toolbar .fchip:hover { border-color: var(--accent); }
-  .toolbar .fchip.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-  .toolbar .clearf { font: inherit; font-size: 12px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
-  .toolbar .clearf:hover { border-color: var(--accent); }
+  .toolbar .filtergroup { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; }
+  .toolbar .fglabel { font-size: 12.5px; font-weight: 550; color: var(--muted); margin-right: 2px; }
+  .toolbar .fchip { font: inherit; font-size: 12px; font-weight: 550; border: 1px solid var(--line-strong); background: transparent; color: var(--muted); border-radius: 8px; padding: 4px 9px; cursor: pointer; }
+  .toolbar .fchip:hover { color: var(--fg); }
+  .toolbar .fchip.active { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--fg); border-color: var(--accent); }
+  .toolbar .clearf { font: inherit; font-size: 12.5px; font-weight: 550; border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .toolbar .clearf:hover { color: var(--fg); background: var(--tint); }
   .toolbar .fsummary { font-size: 12px; color: var(--muted); margin-left: auto; }
   .board.filtering .card, .board.sorted .card { cursor: default; }
-  .card .qw { color: var(--gold); font-size: 13px; line-height: 1; flex: none; padding-top: 1px; }
-  .toolbar .sortbtn { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
-  .toolbar .sortbtn:hover { border-color: var(--accent); }
-  .toolbar .sortbtn.active { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
-  .toolbar .export { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
-  .toolbar .export:hover { border-color: var(--accent); }
+  .card .qw { color: var(--gold); flex: none; display: inline-flex; padding-top: 3px; }
+  .toolbar .sortbtn { font: inherit; font-size: 12.5px; font-weight: 550; border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .toolbar .sortbtn:hover { color: var(--fg); background: var(--tint); }
+  .toolbar .sortbtn.active { background: color-mix(in srgb, var(--accent) 20%, transparent); color: var(--fg); }
+  .toolbar .export { font: inherit; font-size: 12.5px; font-weight: 550; border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .toolbar .export:hover { color: var(--fg); background: var(--tint); }
   .toolbar .projwrap { position: relative; display: inline-flex; }
-  .toolbar .projbtn { font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 4px 10px; cursor: pointer; }
-  .toolbar .projbtn:hover { border-color: var(--accent); }
+  .toolbar .projbtn { font: inherit; font-size: 12.5px; font-weight: 550; border: 0; background: transparent; color: var(--muted); border-radius: 8px; padding: 6px 10px; cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .toolbar .projbtn:hover { color: var(--fg); background: var(--tint); }
   .projmenu { position: absolute; top: calc(100% + 6px); left: 0; z-index: 40; min-width: 236px; max-width: 320px; max-height: 320px; overflow-y: auto; background: var(--surface); border: 1px solid var(--line-strong); border-radius: 10px; box-shadow: 0 12px 34px rgba(0,0,0,.22); padding: 6px; }
   .projmenu .ph { font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 6px 8px 4px; }
   .projmenu a, .projmenu .cur { display: flex; align-items: center; gap: 8px; padding: 7px 8px; border-radius: 7px; font-size: 13px; color: var(--fg); text-decoration: none; }
-  .projmenu a:hover { background: var(--surface-2); }
+  .projmenu a:hover { background: var(--tint); }
   .projmenu .cur { color: var(--muted); cursor: default; }
   .projmenu .here { font-size: 10.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--accent); flex: none; }
   .projmenu .pcount { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; }
@@ -451,12 +436,12 @@
   .projmenu .pname { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .thememenu { min-width: 250px; max-height: none; }
   .thememenu .th-opt { display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 8px; border: none; border-radius: 7px; background: transparent; color: var(--fg); font: inherit; font-size: 13px; text-align: left; cursor: pointer; }
-  .thememenu .th-opt:hover { background: var(--surface-2); }
+  .thememenu .th-opt:hover { background: var(--tint); }
   .thememenu .th-opt[aria-checked="true"] { font-weight: 700; }
   .thememenu .th-sw { display: inline-flex; gap: 3px; flex: none; }
   .thememenu .th-sw i { width: 11px; height: 11px; border-radius: 50%; display: block; border: 1px solid rgba(128,128,128,.35); }
   .thememenu .th-name { flex: 1 1 auto; }
-  .thememenu .th-check { color: var(--accent); flex: none; width: 1em; text-align: center; }
+  .thememenu .th-check { color: var(--accent); flex: none; width: 14px; height: 14px; display: inline-flex; }
   .thememenu .th-modes { display: flex; gap: 4px; padding: 4px 8px 6px; }
   .thememenu .th-modes button { flex: 1; font: inherit; font-size: 12px; font-weight: 600; border: 1px solid var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 7px; padding: 4px 6px; cursor: pointer; }
   .thememenu .th-modes button[aria-pressed="true"] { background: var(--accent); color: var(--accent-fg); border-color: var(--accent); }
@@ -488,15 +473,12 @@
   .adder input::placeholder { color: var(--muted); }
 
   .archive { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 16px; }
-  .archive summary { cursor: pointer; font-size: 12px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
+  .archive summary { cursor: pointer; font-size: 13.5px; font-weight: 650; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
   .archive summary::-webkit-details-marker { display: none; }
-  .archive summary .caret { transition: transform .15s; }
-  .archive[open] summary .caret { transform: rotate(90deg); }
+  .archive summary .caret { transform: rotate(-90deg); transition: transform .15s; }
+  .archive[open] summary .caret { transform: none; }
   .arc-list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
-  .arc-item { display: flex; flex-direction: column; gap: 7px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--line-strong); border-radius: 10px; padding: 10px 11px; font-size: 13px; min-width: 0; }
-  .arc-item[data-p="urgent"] { border-left-color: var(--urgent); }
-  .arc-item[data-p="important"] { border-left-color: var(--important); }
-  .arc-item[data-p="nice"] { border-left-color: var(--nice); }
+  .arc-item { display: flex; flex-direction: column; gap: 7px; background: var(--card); border: 1px solid var(--card-line); border-radius: 12px; padding: 10px 11px; font-size: 13px; min-width: 0; box-shadow: var(--card-shadow); }
   .arc-item .arc-top { display: flex; align-items: flex-start; gap: 8px; }
   .arc-item .nm { flex: 1; min-width: 0; font-weight: 550; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 55%, transparent); color: var(--muted); word-break: break-word; }
   .arc-item .arc-actions { display: flex; gap: 4px; flex: none; }
@@ -508,7 +490,62 @@
 
   .banner { font-size: 13px; color: var(--muted); background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 13px; margin-bottom: 16px; }
   .banner b { color: var(--fg); font-weight: 650; }
+  .boardempty { color: var(--muted); font-size: 13.5px; margin: 0 2px 14px; }
   .empty { color: var(--muted); font-size: 13px; text-align: center; padding: 14px 8px; }
+
+  /* ---- icons: one drawn set, painted in the text color through a mask, in
+     place of emoji (which bring their own colors and differ per system) ---- */
+  :root {
+    --i-comment: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M20.5%2012a8%208%200%200%201-11.6%207.1L4%2020l1.1-4.4A8%208%200%201%201%2020.5%2012z'%2F%3E%3C%2Fsvg%3E");
+    --i-link: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M10%2014a4%204%200%200%200%205.7%200l3-3a4%204%200%200%200-5.7-5.7l-1%201M14%2010a4%204%200%200%200-5.7%200l-3%203a4%204%200%200%200%205.7%205.7l1-1'%2F%3E%3C%2Fsvg%3E");
+    --i-check: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M5%2012.5l4.5%204.5L19%207.5'%2F%3E%3C%2Fsvg%3E");
+    --i-x: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M6.5%206.5l11%2011M17.5%206.5l-11%2011'%2F%3E%3C%2Fsvg%3E");
+    --i-move: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M8%204.5v15M8%204.5L4.8%207.7M8%204.5l3.2%203.2M16%2019.5v-15M16%2019.5l-3.2-3.2M16%2019.5l3.2-3.2'%2F%3E%3C%2Fsvg%3E");
+    --i-cal: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M5%206h14a1%201%200%200%201%201%201v12a1%201%200%200%201-1%201H5a1%201%200%200%201-1-1V7a1%201%200%200%201%201-1zM4%2010.5h16M8.5%203.5v4M15.5%203.5v4'%2F%3E%3C%2Fsvg%3E");
+    --i-image: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M5%205h14a1%201%200%200%201%201%201v12a1%201%200%200%201-1%201H5a1%201%200%200%201-1-1V6a1%201%200%200%201%201-1zM4.5%2016.5l4-4%203.5%203.5%202.5-2.5%205%205M9%209h.01'%2F%3E%3C%2Fsvg%3E");
+    --i-user: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%2012a4%204%200%201%200%200-8%204%204%200%200%200%200%208zM4.5%2020a7.5%207.5%200%200%201%2015%200'%2F%3E%3C%2Fsvg%3E");
+    --i-play: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'black'%20stroke%3D'black'%20stroke-width%3D'0'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M8%205.5v13l10.5-6.5z'%2F%3E%3C%2Fsvg%3E");
+    --i-pencil: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M4%2020l1-4L16.5%204.5a2.1%202.1%200%200%201%203%203L8%2019l-4%201zM14.5%206.5l3%203'%2F%3E%3C%2Fsvg%3E");
+    --i-chev: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M6.5%209.5l5.5%205.5%205.5-5.5'%2F%3E%3C%2Fsvg%3E");
+    --i-star: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'black'%20stroke%3D'black'%20stroke-width%3D'0'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%203.6l2.6%205.3%205.8.8-4.2%204.1%201%205.8-5.2-2.7-5.2%202.7%201-5.8-4.2-4.1%205.8-.8z'%2F%3E%3C%2Fsvg%3E");
+    --i-down: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%204.5v10.5M12%2015l-4-4M12%2015l4-4M5%2019.5h14'%2F%3E%3C%2Fsvg%3E");
+    --i-up: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M12%2015V4.5M12%204.5l-4%204M12%204.5l4%204M5%2019.5h14'%2F%3E%3C%2Fsvg%3E");
+    --i-pin: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M9%204h6l-1%205.5%203%203V14H7v-1.5l3-3L9%204zM12%2014v6'%2F%3E%3C%2Fsvg%3E");
+    --i-undo: url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.75'%20stroke-linecap%3D'round'%20stroke-linejoin%3D'round'%3E%3Cpath%20d%3D'M9%205.5L4.5%2010%209%2014.5M4.5%2010H14a5%205%200%200%201%200%2010h-3'%2F%3E%3C%2Fsvg%3E");
+  }
+  .ic, .renamebtn::before, .mintoggle .mt-caret, .toolbar .projbtn::after, .toolbar .export::before, #backupSave::before, #backupRestore::before, .archive summary .caret, .card .caret::before, .card .qw::before, .card .cmtbtn::before, .card .linkbtn::before, .card .donebtn::before, .iconbtn.danger::before, .iconbtn.restorebtn::before, .card .movebtn::before, .workbtn::before, .card .duechip::before, .card .dueadd::before, .card .linkchip::before, .card .imgbtn::before, .card .assignchip::before, .card .assignadd::before, .pickedbadge::before, .pickbar::before, .resultline .rk::before, .cm-x::before, .ck-x::before, .img-x::before, .toast .tx::before, .th-check.on::before {
+    content: ""; display: inline-block; flex: none; width: 16px; height: 16px; background: currentColor;
+    -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
+  }
+  .ic-star, .card .qw::before { --ic: var(--i-star); }
+  .ic-chev, .mintoggle .mt-caret, .toolbar .projbtn::after, .archive summary .caret, .card .caret::before { --ic: var(--i-chev); }
+  .ic-cal, .card .duechip::before, .card .dueadd::before { --ic: var(--i-cal); }
+  .ic-comment, .card .cmtbtn::before { --ic: var(--i-comment); }
+  .ic-link, .card .linkbtn::before, .card .linkchip::before { --ic: var(--i-link); }
+  .ic-image, .card .imgbtn::before { --ic: var(--i-image); }
+  .ic-move, .card .movebtn::before { --ic: var(--i-move); }
+  .ic-check, .card .donebtn::before, .resultline .rk::before, .th-check.on::before { --ic: var(--i-check); }
+  .ic-x, .iconbtn.danger::before, .cm-x::before, .ck-x::before, .img-x::before, .toast .tx::before { --ic: var(--i-x); }
+  .ic-pencil, .renamebtn::before { --ic: var(--i-pencil); }
+  .iconbtn.restorebtn::before { --ic: var(--i-undo); }
+  .card .assignchip::before, .card .assignadd::before { --ic: var(--i-user); }
+  .toolbar .export::before, #backupSave::before { --ic: var(--i-down); }
+  #backupRestore::before { --ic: var(--i-up); }
+  .pickedbadge::before, .pickbar::before { --ic: var(--i-pin); }
+  .workbtn::before { --ic: var(--i-play); width: 14px; height: 14px; color: var(--accent); }
+  .workbtn:hover::before { color: inherit; }
+  .renamebtn::before, .card .movebtn::before { width: 15px; height: 15px; }
+  .card .caret::before, .toolbar .export::before, #backupSave::before, #backupRestore::before, .pickedbadge::before, .th-check.on::before { width: 14px; height: 14px; }
+  .card .qw::before, .archive summary .caret, .resultline .rk::before { width: 13px; height: 13px; }
+  .mintoggle .mt-caret, .toolbar .projbtn::after, .cm-x::before, .ck-x::before, .img-x::before { width: 12px; height: 12px; }
+  .toolbar .projbtn::after { opacity: .75; }
+  .mintoggle .mt-caret { transition: transform .16s ease-out; }
+  .mintoggle .mt-caret.up { transform: rotate(180deg); }
+  .archive summary .caret { vertical-align: -1px; }
+  /* chips that carry a word after their icon */
+  .card .duechip::before, .card .linkchip::before, .card .assignchip::before { width: 13px; height: 13px; margin-right: 5px; vertical-align: -2px; }
+  .card .img-x, .card .thread .cm-h .cm-x, .checklist .ck-row .ck-x, .toast .tx { display: inline-flex; align-items: center; justify-content: center; }
+  .help-body .ic { width: 14px; height: 14px; vertical-align: -2px; }
 
   button:focus-visible, a:focus-visible, summary:focus-visible, input[type="checkbox"]:focus-visible, input[type="color"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
@@ -523,17 +560,11 @@
     <div class="title">
       <div class="titlerow">
         <h1 id="boardName">Backlog Board</h1>
-        <button type="button" class="renamebtn" id="renameBtn" hidden title="Rename this board" aria-label="Rename this board">✎</button>
-        <button type="button" class="mintoggle" id="controlsToggle" aria-expanded="true" aria-controls="toolbar stats" title="Hide the intro, toolbar and stats">Hide controls <span class="mt-caret" aria-hidden="true">▴</span></button>
+        <button type="button" class="renamebtn" id="renameBtn" hidden title="Rename this board" aria-label="Rename this board"></button>
+        <button type="button" class="mintoggle" id="controlsToggle" aria-expanded="true" aria-controls="toolbar stats" title="Hide the toolbar and stats">Hide controls <span class="mt-caret up" aria-hidden="true"></span></button>
         <button type="button" class="helpbtn" id="helpBtn" aria-haspopup="dialog" title="How to work with the board">? Help</button>
       </div>
       <p class="namehint" id="nameHint" role="status" hidden></p>
-      <p>Drag to reorder or move between lanes. Click a name, note, value, effort or status to edit — the <b>▾</b> collapses a card and the swatch recolors it. Hit <b>▶ Work on this</b> to hand a card to Claude.</p>
-    </div>
-    <div class="legend" aria-hidden="true">
-      <span class="dot"><span class="swatch" style="background:var(--urgent)"></span>Urgent</span>
-      <span class="dot"><span class="swatch" style="background:var(--important)"></span>Important</span>
-      <span class="dot"><span class="swatch" style="background:var(--nice)"></span>Nice to have</span>
     </div>
   </header>
 
@@ -542,15 +573,15 @@
   <div id="pickbar" class="pickbar" hidden></div>
 
   <div class="toolbar" id="toolbar">
+    <input id="searchInput" class="search" type="search" placeholder="Search name or note…" aria-label="Search backlog">
     <div class="projwrap">
-      <button type="button" class="projbtn" id="projBtn" aria-haspopup="true" aria-expanded="false" title="Jump to another project’s backlog">Projects ▾</button>
+      <button type="button" class="projbtn" id="projBtn" aria-haspopup="true" aria-expanded="false" title="Jump to another project’s backlog">Projects</button>
       <div class="projmenu" id="projMenu" hidden></div>
     </div>
     <div class="projwrap themewrap">
-      <button type="button" class="projbtn" id="themeBtn" aria-haspopup="true" aria-expanded="false" title="Change the board’s colors">🎨 Theme ▾</button>
+      <button type="button" class="projbtn" id="themeBtn" aria-haspopup="true" aria-expanded="false" title="Change the board’s colors">Theme</button>
       <div class="projmenu thememenu" id="themeMenu" hidden></div>
     </div>
-    <input id="searchInput" class="search" type="search" placeholder="Search name or note…" aria-label="Search backlog">
     <div class="filtergroup" id="effortFilter">
       <span class="fglabel">Effort</span>
       <button type="button" class="fchip" data-effort="S">S</button>
@@ -567,12 +598,12 @@
     <button type="button" class="sortbtn" id="sortToggle" title="Sort by value-vs-effort (quick wins first)">Sort: Manual</button>
     <button type="button" class="clearf" id="clearFilters" hidden>Clear filters</button>
     <span class="fsummary" id="filterSummary" hidden></span>
-    <button type="button" class="export" id="exportMd" title="Download a Markdown snapshot of the board">⬇ Export .md</button>
+    <button type="button" class="export" id="exportMd" title="Download a Markdown snapshot of the board">Export .md</button>
     <div class="projwrap">
-      <button type="button" class="projbtn" id="backupBtn" aria-haspopup="true" aria-expanded="false" title="Save every card to a file, or bring cards back from one">Backup ▾</button>
+      <button type="button" class="projbtn" id="backupBtn" aria-haspopup="true" aria-expanded="false" title="Save every card to a file, or bring cards back from one">Backup</button>
       <div class="projmenu thememenu" id="backupMenu" hidden>
-        <button type="button" class="th-opt" id="backupSave">⬇ Download a backup (.json)</button>
-        <button type="button" class="th-opt" id="backupRestore">⬆ Restore from a backup…</button>
+        <button type="button" class="th-opt" id="backupSave">Download a backup (.json)</button>
+        <button type="button" class="th-opt" id="backupRestore">Restore from a backup…</button>
         <input type="file" id="restoreFile" accept="application/json,.json" aria-label="Backup file to restore from" hidden>
         <div class="th-note">A backup holds every card, the archive included. Restoring adds the cards that are missing here and never changes a card that exists.</div>
       </div>
@@ -581,6 +612,7 @@
 
   <div class="stats" id="stats"></div>
 
+  <p class="boardempty" id="boardEmpty" hidden>Nothing here yet. Say “save to backlog: …” in chat and Claude files it here, or press <b>+</b> next to a lane to add a card.</p>
   <div class="board" id="board">
     <section class="col" data-col="urgent">
       <div class="col-head"><span class="pip"></span><h2>Urgent</h2><button type="button" class="laneadd" data-add-open="urgent" aria-label="Add a card to Urgent (N)" title="Add a card to Urgent (N)" aria-expanded="false">+</button><span class="count" data-count>0</span></div>
@@ -600,7 +632,7 @@
   </div>
 
   <details class="archive" id="archive">
-    <summary><span class="caret">▸</span> Archive <span class="count" id="arcCount" style="margin-left:0">0</span></summary>
+    <summary><span class="caret" aria-hidden="true"></span> Archive <span class="count" id="arcCount" style="margin-left:0">0</span></summary>
     <div class="arc-tools" id="arcTools" hidden></div>
     <ul class="arc-list" id="arcList"></ul>
     <div class="empty" id="arcEmpty">Nothing archived yet. Mark a card done to move it here.</div>
@@ -728,7 +760,7 @@
   }
   function resultLine(text) {
     var d = document.createElement("div"); d.className = "resultline"; d.title = "Result (what Claude did)";
-    var k = document.createElement("span"); k.className = "rk"; k.textContent = "✓";
+    var k = document.createElement("span"); k.className = "rk"; k.setAttribute("aria-hidden", "true");
     var t = document.createElement("span"); t.className = "rt"; appendLinkified(t, text);
     d.appendChild(k); d.appendChild(t);
     return d;
@@ -761,7 +793,7 @@
       var who = document.createElement("b"); who.textContent = c.by ? personName(c.by) : "Someone"; h.appendChild(who);
       var w = whenLabel(c.at); if (w) { var ts = document.createElement("span"); ts.textContent = w; ts.title = c.at; h.appendChild(ts); }
       if (state.canWrite && ((c.by && c.by === me.id) || me.isOwner)) {
-        var x = document.createElement("button"); x.type = "button"; x.className = "cm-x"; x.textContent = "✕"; x.title = "Remove comment"; x.setAttribute("aria-label", "Remove this comment");
+        var x = document.createElement("button"); x.type = "button"; x.className = "cm-x"; x.title = "Remove comment"; x.setAttribute("aria-label", "Remove this comment");
         x.addEventListener("click", function () {
           var cur = freshList(it.id, "comments"), hit = -1;
           for (var k = 0; k < cur.length; k++) if (cur[k].by === c.by && cur[k].at === c.at && cur[k].text === c.text) { hit = k; break; }
@@ -954,7 +986,7 @@
     var u = document.createElement("button"); u.type = "button"; u.className = "tundo"; u.textContent = "Undo";
     u.setAttribute("aria-label", n === 1 ? "Undo deleting " + undo.items[0].name : "Undo deleting " + n + " cards");
     u.addEventListener("click", undoDelete);
-    var x = document.createElement("button"); x.type = "button"; x.className = "tx"; x.textContent = "✕"; x.setAttribute("aria-label", "Dismiss");
+    var x = document.createElement("button"); x.type = "button"; x.className = "tx"; x.setAttribute("aria-label", "Dismiss");
     x.addEventListener("click", hideUndoToast);
     var bar = document.createElement("i"); bar.className = "tbar"; bar.style.animationDuration = UNDO_MS + "ms";
     toastEl.appendChild(msg); toastEl.appendChild(u); toastEl.appendChild(x); toastEl.appendChild(bar);
@@ -1109,7 +1141,7 @@
             patch(it.id, { subtasks: cur.map(function (ss, idx) { return idx === at ? { text: v, done: ss.done } : ss; }) });
           }
         });
-        var x = document.createElement("button"); x.type = "button"; x.className = "ck-x"; x.textContent = "✕"; x.title = "Remove subtask"; x.setAttribute("aria-label", "Remove subtask " + s.text);
+        var x = document.createElement("button"); x.type = "button"; x.className = "ck-x"; x.title = "Remove subtask"; x.setAttribute("aria-label", "Remove subtask " + s.text);
         x.addEventListener("click", function () {
           var cur = freshList(it.id, "subtasks"), at = subIndex(cur, s, i);
           if (at < 0) { render(); return; }
@@ -1132,13 +1164,13 @@
     li.className = "card" + (it.collapsed ? " collapsed" : ""); li.dataset.p = it.priority; li.dataset.id = it.id;
     li.draggable = !filterActive() && sortMode !== "score";
     if (it.color) {
-      li.style.borderLeftColor = it.color;
+      li.style.borderColor = "color-mix(in srgb, " + it.color + " 45%, var(--line))";
       li.style.background = "color-mix(in srgb, " + it.color + " 16%, var(--card))";
     }
 
     var row1 = document.createElement("div"); row1.className = "row1";
     var caret = document.createElement("button"); caret.type = "button"; caret.className = "caret";
-    caret.title = it.collapsed ? "Expand card" : "Collapse card"; caret.textContent = "▾";
+    caret.title = it.collapsed ? "Expand card" : "Collapse card";
     caret.setAttribute("aria-label", caret.title); caret.setAttribute("aria-expanded", it.collapsed ? "false" : "true");
     caret.addEventListener("click", function () { patch(it.id, { collapsed: !it.collapsed }); });
     var name = document.createElement("div");
@@ -1154,7 +1186,7 @@
     });
     var idtag = document.createElement("span"); idtag.className = "idtag"; idtag.textContent = "#" + cardLabel(it);
     row1.appendChild(caret); row1.appendChild(name);
-    if (isQuickWin(it)) { var qw = document.createElement("span"); qw.className = "qw"; qw.textContent = "★"; qw.title = "Quick win — high value, low effort"; row1.appendChild(qw); }
+    if (isQuickWin(it)) { var qw = document.createElement("span"); qw.className = "qw"; qw.title = "Quick win — high value, low effort"; qw.setAttribute("role", "img"); qw.setAttribute("aria-label", "Quick win"); row1.appendChild(qw); }
     row1.appendChild(idtag);
 
     // why it matters (editable note)
@@ -1210,7 +1242,6 @@
     var ncm = (it.comments || []).length;
     var cmtbtn = document.createElement("button"); cmtbtn.className = "iconbtn cmtbtn" + (threadOpen[it.id] ? " on" : ""); cmtbtn.type = "button";
     cmtbtn.title = ncm ? ncm + (ncm === 1 ? " comment" : " comments") : "Comments"; cmtbtn.setAttribute("aria-label", "Comments (" + ncm + ")"); cmtbtn.setAttribute("aria-expanded", threadOpen[it.id] ? "true" : "false");
-    cmtbtn.appendChild(document.createTextNode("💬"));
     if (ncm) { var cnt = document.createElement("span"); cnt.className = "cnt"; cnt.textContent = ncm; cmtbtn.appendChild(cnt); }
     cmtbtn.addEventListener("click", function () {
       if (threadOpen[it.id]) delete threadOpen[it.id]; else threadOpen[it.id] = true;
@@ -1218,15 +1249,15 @@
       var c0 = document.querySelector(cardSel(it.id));
       var f = c0 && (threadOpen[it.id] ? (c0.querySelector(".thread input") || c0.querySelector(".thread")) : c0.querySelector(".cmtbtn")); if (f && f.focus) f.focus();
     });
-    var linkbtn = document.createElement("button"); linkbtn.className = "iconbtn linkbtn" + (it.link ? " on" : ""); linkbtn.type = "button"; linkbtn.title = it.link ? "Edit link" : "Attach a PR / branch / commit link"; linkbtn.textContent = "🔗"; linkbtn.setAttribute("aria-label", linkbtn.title);
+    var linkbtn = document.createElement("button"); linkbtn.className = "iconbtn linkbtn" + (it.link ? " on" : ""); linkbtn.type = "button"; linkbtn.title = it.link ? "Edit link" : "Attach a PR / branch / commit link"; linkbtn.setAttribute("aria-label", linkbtn.title);
     linkbtn.addEventListener("click", function () { openLinkEdit(li, it); });
     var done = document.createElement("button");
-    done.className = "iconbtn"; done.type = "button"; done.title = "Mark done (archive)"; done.textContent = "✓"; done.setAttribute("aria-label", "Mark done");
+    done.className = "iconbtn donebtn"; done.type = "button"; done.title = "Mark done (archive)"; done.setAttribute("aria-label", "Mark done");
     done.addEventListener("click", function () { patch(it.id, { status: "done", finishedAt: today() }); });
     var del = document.createElement("button");
-    del.className = "iconbtn danger"; del.type = "button"; del.title = "Delete (Undo for 10 s)"; del.textContent = "✕"; del.setAttribute("aria-label", "Delete card");
+    del.className = "iconbtn danger"; del.type = "button"; del.title = "Delete (Undo for 10 s)"; del.setAttribute("aria-label", "Delete card");
     del.addEventListener("click", function () { deleteWithUndo(it); });
-    var movebtn = document.createElement("button"); movebtn.className = "iconbtn movebtn" + (moverId === it.id ? " on" : ""); movebtn.type = "button"; movebtn.textContent = "⇅";
+    var movebtn = document.createElement("button"); movebtn.className = "iconbtn movebtn" + (moverId === it.id ? " on" : ""); movebtn.type = "button";
     movebtn.dataset.act = "movebtn"; movebtn.title = "Move card (or Alt+↑ / Alt+↓)"; movebtn.setAttribute("aria-label", "Move card"); movebtn.setAttribute("aria-expanded", moverId === it.id ? "true" : "false");
     movebtn.addEventListener("click", function () { moverId = moverId === it.id ? null : it.id; refocus = { id: it.id, act: moverId ? "up" : "movebtn" }; render(); });
     row1.appendChild(movebtn); actions.appendChild(colorbtn); actions.appendChild(cmtbtn); actions.appendChild(linkbtn); actions.appendChild(done); actions.appendChild(del);
@@ -1237,7 +1268,7 @@
     if (state.handoffId === it.id) {
       li.classList.add("picked");
       var badge = document.createElement("span"); badge.className = "pickedbadge";
-      var lead = document.createElement("span"); lead.textContent = "📌 Picked for Claude —";
+      var lead = document.createElement("span"); lead.textContent = "Picked for Claude —";
       var hint = document.createElement("span"); hint.className = "hint"; hint.textContent = "say “start my pick” in chat";
       badge.appendChild(lead); badge.appendChild(hint);
       var clr = document.createElement("button"); clr.type = "button"; clr.className = "clr"; clr.textContent = "Clear";
@@ -1247,19 +1278,19 @@
     } else {
       var work = document.createElement("button"); work.type = "button"; work.className = "workbtn";
       work.title = "Pick this for Claude to start working on";
-      work.appendChild(document.createTextNode("▶ Work on this"));
+      work.appendChild(document.createTextNode("Work on this"));
       work.addEventListener("click", function () { writeHandoff(it); });
       worklane.appendChild(work);
     }
     var di = dueInfo(it.due);
     if (di) {
       var dc = document.createElement("button"); dc.type = "button"; dc.className = "duechip" + (di.cls ? " " + di.cls : "");
-      dc.textContent = "📅 " + di.label; dc.title = "Due " + it.due + " — click to change";
+      dc.textContent = di.label; dc.title = "Due " + it.due + " — click to change";
       dc.setAttribute("aria-label", di.label + " (" + it.due + "), change due date");
       dc.addEventListener("click", function () { openDueEdit(li, it); });
       worklane.appendChild(dc);
     } else {
-      var da = document.createElement("button"); da.type = "button"; da.className = "dueadd"; da.textContent = "📅";
+      var da = document.createElement("button"); da.type = "button"; da.className = "dueadd";
       da.title = "Set a due date"; da.setAttribute("aria-label", "Set a due date");
       da.addEventListener("click", function () { openDueEdit(li, it); });
       worklane.appendChild(da);
@@ -1267,11 +1298,11 @@
     var linkUrl = safeUrl(it.link);
     if (linkUrl) {
       var chip = document.createElement("a"); chip.className = "linkchip"; chip.href = linkUrl; chip.target = "_blank"; chip.rel = "noopener noreferrer";
-      chip.textContent = "🔗 " + linkLabel(linkUrl); chip.title = linkUrl;
+      chip.textContent = linkLabel(linkUrl); chip.title = linkUrl;
       worklane.appendChild(chip);
     }
     if (assetsApi && state.canWrite) {
-      var ib = document.createElement("button"); ib.type = "button"; ib.className = "imgbtn"; ib.textContent = "🖼";
+      var ib = document.createElement("button"); ib.type = "button"; ib.className = "imgbtn";
       ib.title = "Add images (or drop / paste them onto the card)"; ib.setAttribute("aria-label", "Add images to this card");
       ib.addEventListener("click", function () { pickImages(it); });
       worklane.appendChild(ib);
@@ -1280,11 +1311,11 @@
       var as = document.createElement("button"); as.type = "button";
       if (it.assignee) {
         as.className = "assignchip" + (it.assignee === me.id ? " mine" : "");
-        as.textContent = "👤 " + personName(it.assignee);
+        as.textContent = personName(it.assignee);
         as.title = "Assigned to " + personName(it.assignee) + " — click to change";
         as.setAttribute("aria-label", "Assigned to " + personName(it.assignee) + ", change");
       } else {
-        as.className = "assignadd"; as.textContent = "👤"; as.title = "Assign to someone";
+        as.className = "assignadd"; as.title = "Assign to someone";
         as.setAttribute("aria-label", "Assign this card");
       }
       as.setAttribute("aria-expanded", assignOpenId === it.id ? "true" : "false");
@@ -1579,7 +1610,7 @@
           no.addEventListener("click", function () { imgRemoveAsk = null; render(); });
           ask.appendChild(yes); ask.appendChild(no); cell.appendChild(ask);
         } else {
-          var x = document.createElement("button"); x.type = "button"; x.className = "img-x"; x.textContent = "✕";
+          var x = document.createElement("button"); x.type = "button"; x.className = "img-x";
           x.setAttribute("aria-label", "Remove image " + (k + 1));
           x.addEventListener("click", function () { imgRemoveAsk = key; render(); });
           cell.appendChild(x);
@@ -1818,6 +1849,9 @@
     });
     var fsum = document.getElementById("filterSummary");
     if (fsum) { fsum.hidden = !fActive; fsum.textContent = fActive ? ("Showing " + totalShown + " of " + totalAll) : ""; }
+    // an empty board says how a card gets here (the lanes themselves collapse)
+    var be = document.getElementById("boardEmpty");
+    if (be) be.hidden = !(state.ready && !fActive && totalAll === 0);
     // archive
     var arc = state.items.filter(function (i) { return i.status === "done"; })
       .sort(function (a, b) { return (b.finishedAt || "").localeCompare(a.finishedAt || ""); });
@@ -1833,9 +1867,9 @@
       var top = document.createElement("div"); top.className = "arc-top";
       var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = it.name;
       var acts = document.createElement("div"); acts.className = "arc-actions";
-      var res = document.createElement("button"); res.className = "iconbtn"; res.type = "button"; res.title = "Restore to board"; res.textContent = "↺"; res.setAttribute("aria-label", "Restore " + it.name + " to board");
+      var res = document.createElement("button"); res.className = "iconbtn restorebtn"; res.type = "button"; res.title = "Restore to board"; res.setAttribute("aria-label", "Restore " + it.name + " to board");
       res.addEventListener("click", function () { patch(it.id, { status: "todo", finishedAt: null, order: maxOrder(it.priority) + 1 }); });
-      var del = document.createElement("button"); del.className = "iconbtn danger"; del.type = "button"; del.title = "Delete (Undo for 10 s)"; del.textContent = "✕"; del.setAttribute("aria-label", "Delete " + it.name);
+      var del = document.createElement("button"); del.className = "iconbtn danger"; del.type = "button"; del.title = "Delete (Undo for 10 s)"; del.setAttribute("aria-label", "Delete " + it.name);
       del.addEventListener("click", function () { deleteWithUndo(it); });
       acts.appendChild(res); acts.appendChild(del);
       top.appendChild(nm); top.appendChild(acts);
@@ -1945,7 +1979,6 @@
     var code = document.createElement("code"); code.textContent = "start my pick";
     var clr = document.createElement("button"); clr.className = "clr"; clr.type = "button"; clr.textContent = "Clear pick";
     clr.addEventListener("click", function () { clearHandoff(); });
-    pb.appendChild(document.createTextNode("📌 "));
     pb.appendChild(b);
     pb.appendChild(document.createTextNode(" is picked for Claude — in chat, say "));
     pb.appendChild(code);
@@ -2009,23 +2042,24 @@
   });
 
   // ---- help: how to work with the board (static, author-written text) ----
+  function hi(name, label) { return '<span class="ic ic-' + name + '" role="img" aria-label="' + label + '"></span>'; }
   var HELP_HTML =
     "<h3>Cards</h3><ul>" +
     "<li><b>+</b> by a lane name (or press <kbd>N</kbd>) adds a card. Click the name or the note to edit them.</li>" +
-    "<li>The dots are <b>value</b> 1–5, the chip is <b>effort</b> S / M / L / XL, and the status flips between <b>To do</b> and <b>In progress</b>. ★ marks a quick win.</li>" +
-    "<li><b>▾</b> collapses a card, the swatch recolors it, <b>📅</b> sets a due date, <b>+ Subtask</b> starts a checklist, <b>💬</b> opens comments, <b>🔗</b> attaches a PR, branch or issue link, <b>🖼</b> adds screenshots or mockups (paste or drop them too).</li>" +
+    "<li>The five-step bar is <b>value</b> 1–5 (click a step to set it), the chip is <b>effort</b> S / M / L / XL, and the status flips between <b>To do</b> and <b>In progress</b>. " + hi("star", "A star") + " marks a quick win.</li>" +
+    "<li>" + hi("chev", "The arrow") + " collapses a card, the swatch recolors it, " + hi("cal", "the calendar") + " sets a due date, <b>+ Subtask</b> starts a checklist, " + hi("comment", "the speech bubble") + " opens comments, " + hi("link", "the chain") + " attaches a PR, branch or issue link, " + hi("image", "the picture") + " adds screenshots or mockups (paste or drop them too).</li>" +
     "</ul><h3>Move and prioritize</h3><ul>" +
-    "<li>Drag cards within a lane or into another: <b>Urgent</b>, <b>Important</b>, <b>Nice to have</b>. Without a mouse, use <b>⇅</b> or <kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd>.</li>" +
-    "<li><b>Sort: Quick wins ★</b> ranks cards by value against effort. Search and the filters narrow the view; moving pauses while they are on.</li>" +
+    "<li>Drag cards within a lane or into another: <b>Urgent</b>, <b>Important</b>, <b>Nice to have</b>. Without a mouse, use " + hi("move", "the up-and-down arrows") + " or <kbd>Alt</kbd>+<kbd>↑</kbd> / <kbd>↓</kbd>.</li>" +
+    "<li><b>Sort: Quick wins</b> ranks cards by value against effort. Search and the filters narrow the view; moving pauses while they are on.</li>" +
     "</ul><h3>Hand work to Claude</h3><ul>" +
-    "<li>Click <b>▶ Work on this</b>, then say in chat <code>start my backlog pick</code> — or just say <code>do item #23</code> with a card's number.</li>" +
-    "<li>Claude reads the card's note, subtasks, comments and images before starting, and closes the card with a ✓ line saying what was done.</li>" +
+    "<li>Click <b>Work on this</b>, then say in chat <code>start my backlog pick</code> — or just say <code>do item #23</code> with a card's number.</li>" +
+    "<li>Claude reads the card's note, subtasks, comments and images before starting, and closes the card with a result line saying what was done.</li>" +
     "</ul><h3>In chat</h3><ul>" +
     "<li><code>save to backlog: …</code> or <code>later</code> captures a task onto this board. <code>show backlog</code> opens it. <code>import my backlog</code> pulls open tasks out of your notes.</li>" +
     "<li><code>/backlog done #X</code> closes a card, <code>/backlog note #X …</code> adds to its note, <code>/backlog issue #X</code> turns it into a GitHub Issue (you confirm the draft first), <code>/backlog issues</code> closes the cards whose issue was closed and offers the repo's open issues as cards, <code>/backlog add …</code> captures without a word to Claude.</li>" +
     "</ul><h3>Finish and tidy</h3><ul>" +
-    "<li><b>✓</b> moves a card to the Archive; <b>✕</b> deletes it, with <b>Undo</b> for 10 seconds. The Archive offers to clear cards finished more than 30 days ago.</li>" +
-    "<li><b>⬇ Export .md</b> saves a Markdown snapshot. <b>Backup ▾</b> saves every card to a file, and brings back cards that went missing from one. Click the board’s heading (or <b>✎</b>) to give it its own name, then tell Claude “rename the board” so Claude’s list of artifacts shows it too. <b>Projects ▾</b> jumps to your other boards; <b>🎨 Theme</b> recolors this one.</li>" +
+    "<li>" + hi("check", "The check mark") + " moves a card to the Archive; " + hi("x", "the cross") + " deletes it, with <b>Undo</b> for 10 seconds. The Archive offers to clear cards finished more than 30 days ago.</li>" +
+    "<li><b>Export .md</b> saves a Markdown snapshot. <b>Backup</b> saves every card to a file, and brings back cards that went missing from one. Click the board’s heading (or " + hi("pencil", "the pencil") + ") to give it its own name, then tell Claude “rename the board” so Claude’s list of artifacts shows it too. <b>Projects</b> jumps to your other boards; <b>Theme</b> recolors this one.</li>" +
     "</ul><h3>Team boards</h3><ul>" +
     "<li>Share the board from its Share menu. Teammates can add and move cards, assign them, comment, and pick their own card for Claude; <b>Mine</b> shows the cards assigned to you.</li>" +
     "<li>Only the board's owner and editors change the theme and the project list.</li>" +
@@ -2244,8 +2278,7 @@
       var note = document.createElement("span"); note.className = "mt-note"; note.textContent = "· filters on ";
       btn.appendChild(note);
     }
-    var caret = document.createElement("span"); caret.className = "mt-caret"; caret.setAttribute("aria-hidden", "true");
-    caret.textContent = compact ? "▾" : "▴";
+    var caret = document.createElement("span"); caret.className = "mt-caret" + (compact ? "" : " up"); caret.setAttribute("aria-hidden", "true");
     btn.appendChild(caret);
   }
   (function initControlsToggle() {
@@ -2280,7 +2313,7 @@
   }
   function applySortUI() {
     var sortBtn = document.getElementById("sortToggle"); if (!sortBtn) return;
-    sortBtn.textContent = sortMode === "score" ? "Sort: Quick wins ★" : "Sort: Manual";
+    sortBtn.textContent = sortMode === "score" ? "Sort: Quick wins" : "Sort: Manual";
     sortBtn.classList.toggle("active", sortMode === "score");
     boardEl.classList.toggle("sorted", sortMode === "score");
   }
@@ -2381,14 +2414,14 @@
   })();
 
   // ---- theme: palette + Light/Dark/Auto, saved on the board (meta/theme) ----
-  var THEMES = {"warm":{"name":"Warm","light":{"accent":"#4b45c6","accent-fg":"#ffffff","urgent":"#cf4636","urgent-soft":"#fbe9e5","urgent-line":"#f0c3b9","urgent-fg":"#ffffff","important":"#2f6aa8","important-soft":"#e6eef7","important-line":"#bcd2ea","nice":"#2d8a66","nice-soft":"#e2f1ea","nice-line":"#b9ddcb"},"dark":{"accent":"#938eef","accent-fg":"#15120d","urgent":"#ef8a7b","urgent-soft":"#35211d","urgent-line":"#5a332b","urgent-fg":"#15120d","important":"#83b2e6","important-soft":"#182533","important-line":"#2b4059","nice":"#72c7a1","nice-soft":"#15271f","nice-line":"#27483a"}},"ocean":{"name":"Ocean","light":{"accent":"#0b6690","accent-fg":"#ffffff","urgent":"#c8402f","urgent-soft":"#fbe8e4","urgent-line":"#efc0b7","urgent-fg":"#ffffff","important":"#2456b8","important-soft":"#e5ecfa","important-line":"#b9caee","nice":"#0f7c72","nice-soft":"#def3f0","nice-line":"#a9dcd5"},"dark":{"accent":"#5cc3f0","accent-fg":"#0c1a22","urgent":"#f28f80","urgent-soft":"#36211e","urgent-line":"#5c342d","urgent-fg":"#1a0f0c","important":"#8fa9f5","important-soft":"#19223a","important-line":"#2c3c66","nice":"#5fd0c2","nice-soft":"#122a27","nice-line":"#22504a"}},"forest":{"name":"Forest","light":{"accent":"#2e6b30","accent-fg":"#ffffff","urgent":"#b04126","urgent-soft":"#f8e6e0","urgent-line":"#e8bfb3","urgent-fg":"#ffffff","important":"#8a5f12","important-soft":"#f5ecdb","important-line":"#e2cfa6","nice":"#3b7a56","nice-soft":"#e2f0e7","nice-line":"#b5d8c3"},"dark":{"accent":"#86cf88","accent-fg":"#0f1a10","urgent":"#ec9479","urgent-soft":"#35221b","urgent-line":"#5b382c","urgent-fg":"#1a0f0c","important":"#e0bd6a","important-soft":"#2e2614","important-line":"#55462a","nice":"#82c9a2","nice-soft":"#16281e","nice-line":"#2a4a38"}},"grape":{"name":"Grape","light":{"accent":"#7339ad","accent-fg":"#ffffff","urgent":"#b8306f","urgent-soft":"#f9e4ee","urgent-line":"#ecbbd1","urgent-fg":"#ffffff","important":"#4f45b8","important-soft":"#e9e7f8","important-line":"#c3bdeb","nice":"#22807f","nice-soft":"#dff1f1","nice-line":"#acd9d8"},"dark":{"accent":"#c39af0","accent-fg":"#1a1124","urgent":"#f08bbd","urgent-soft":"#361d2a","urgent-line":"#5c3046","urgent-fg":"#1f0c16","important":"#a59cf2","important-soft":"#1f1d36","important-line":"#38345e","nice":"#6fcfcf","nice-soft":"#122a2a","nice-line":"#245050"}},"mono":{"name":"Mono","light":{"accent":"#2b2b2b","accent-fg":"#ffffff","urgent":"#1f1f1f","urgent-soft":"#ececec","urgent-line":"#c9c9c9","urgent-fg":"#ffffff","important":"#5c5c5c","important-soft":"#f2f2f2","important-line":"#d6d6d6","nice":"#828282","nice-soft":"#f6f6f6","nice-line":"#e1e1e1","bg":"#f5f5f5","surface":"#ffffff","surface-2":"#eeeeee","muted":"#666666","line":"#e0e0e0","line-strong":"#cccccc"},"dark":{"accent":"#e8e8e8","accent-fg":"#111111","urgent":"#f2f2f2","urgent-soft":"#2e2e2e","urgent-line":"#4a4a4a","urgent-fg":"#111111","important":"#b5b5b5","important-soft":"#262626","important-line":"#3d3d3d","nice":"#858585","nice-soft":"#202020","nice-line":"#333333","bg":"#121212","surface":"#1c1c1c","surface-2":"#242424","muted":"#a3a3a3","line":"#2e2e2e","line-strong":"#3d3d3d"}},"contrast":{"name":"High contrast","light":{"accent":"#1a1aa8","accent-fg":"#ffffff","urgent":"#a30000","urgent-soft":"#ffe5e5","urgent-line":"#d98c8c","urgent-fg":"#ffffff","important":"#00478f","important-soft":"#e0eeff","important-line":"#7fa8d6","nice":"#00632a","nice-soft":"#dff5e8","nice-line":"#7fbf99","bg":"#ffffff","surface":"#ffffff","surface-2":"#f2f2f2","fg":"#000000","muted":"#3d3d3d","line":"#8c8c8c","line-strong":"#595959"},"dark":{"accent":"#a8c8ff","accent-fg":"#000000","urgent":"#ff9b9b","urgent-soft":"#3a0f0f","urgent-line":"#a34d4d","urgent-fg":"#000000","important":"#8fd0ff","important-soft":"#0b2540","important-line":"#4d7fa8","nice":"#7ff0a8","nice-soft":"#0b2e18","nice-line":"#4da86e","bg":"#000000","surface":"#0d0d0d","surface-2":"#1a1a1a","fg":"#ffffff","muted":"#d0d0d0","line":"#737373","line-strong":"#a6a6a6"}}};
+  var THEMES = {"warm":{"name":"Warm","light":{"accent":"#4b45c6","accent-fg":"#ffffff","urgent":"#cf4636","urgent-fg":"#ffffff","important":"#2f6aa8","nice":"#2d8a66"},"dark":{"accent":"#a29df2","accent-fg":"#15120d","urgent":"#ef8a7b","urgent-fg":"#15120d","important":"#83b2e6","nice":"#72c7a1"}},"ocean":{"name":"Ocean","light":{"accent":"#0b6690","accent-fg":"#ffffff","urgent":"#c8402f","urgent-fg":"#ffffff","important":"#2456b8","nice":"#0f7c72"},"dark":{"accent":"#5cc3f0","accent-fg":"#0c1a22","urgent":"#f28f80","urgent-fg":"#1a0f0c","important":"#8fa9f5","nice":"#5fd0c2"}},"forest":{"name":"Forest","light":{"accent":"#2e6b30","accent-fg":"#ffffff","urgent":"#b04126","urgent-fg":"#ffffff","important":"#8a5f12","nice":"#3b7a56"},"dark":{"accent":"#86cf88","accent-fg":"#0f1a10","urgent":"#ec9479","urgent-fg":"#1a0f0c","important":"#e0bd6a","nice":"#82c9a2"}},"grape":{"name":"Grape","light":{"accent":"#7339ad","accent-fg":"#ffffff","urgent":"#b8306f","urgent-fg":"#ffffff","important":"#4f45b8","nice":"#22807f"},"dark":{"accent":"#c39af0","accent-fg":"#1a1124","urgent":"#f08bbd","urgent-fg":"#1f0c16","important":"#a59cf2","nice":"#6fcfcf"}},"mono":{"name":"Mono","light":{"accent":"#2b2b2b","accent-fg":"#ffffff","urgent":"#1f1f1f","urgent-fg":"#ffffff","important":"#5c5c5c","nice":"#828282","bg":"#f5f5f5","surface":"#ffffff","surface-2":"#eeeeee","muted":"#666666","line":"#e0e0e0","line-strong":"#cccccc"},"dark":{"accent":"#e8e8e8","accent-fg":"#111111","urgent":"#f2f2f2","urgent-fg":"#111111","important":"#b5b5b5","nice":"#858585","bg":"#121212","surface":"#1c1c1c","surface-2":"#242424","muted":"#a3a3a3","line":"#2e2e2e","line-strong":"#3d3d3d"}},"contrast":{"name":"High contrast","light":{"accent":"#1a1aa8","accent-fg":"#ffffff","urgent":"#a30000","urgent-fg":"#ffffff","important":"#00478f","nice":"#00632a","bg":"#ffffff","surface":"#ffffff","surface-2":"#f2f2f2","fg":"#000000","muted":"#3d3d3d","line":"#8c8c8c","line-strong":"#595959"},"dark":{"accent":"#a8c8ff","accent-fg":"#000000","urgent":"#ff9b9b","urgent-fg":"#000000","important":"#8fd0ff","nice":"#7ff0a8","bg":"#000000","surface":"#0d0d0d","surface-2":"#1a1a1a","fg":"#ffffff","muted":"#d0d0d0","line":"#737373","line-strong":"#a6a6a6"}}};
   var THEME_ORDER = ["warm", "ocean", "forest", "grape", "mono", "contrast"];
   var THEME_MODES = ["auto", "light", "dark"];
   var THEME_KEY = "backlog.theme"; // per-browser cache, so the page opens in the right colors
   var theme = { palette: "warm", mode: "auto", custom: { light: {}, dark: {} } };
   var themeProps = {};
   THEME_ORDER.forEach(function (k) { ["light", "dark"].forEach(function (m) { Object.keys(THEMES[k][m]).forEach(function (t) { themeProps[t] = true; }); }); });
-  ["bg", "surface", "surface-2", "line", "line-strong", "card", "card-tint", "card-muted", "card-accent"].forEach(function (t) { themeProps[t] = true; });
+  ["bg", "surface", "surface-2", "line", "line-strong", "card", "card-line", "card-muted", "card-accent"].forEach(function (t) { themeProps[t] = true; });
   function hexOr(v) { return typeof v === "string" && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : ""; }
   // { light: { bg, card }, dark: { bg, card } } — only valid #rrggbb survive
   function validCustom(c) {
@@ -2432,31 +2465,31 @@
     if (theme.palette !== "warm") { // Warm is the stylesheet's own colors
       var set = THEMES[theme.palette][dark ? "dark" : "light"];
       Object.keys(set).forEach(function (t) { root.style.setProperty("--" + t, set[t]); });
-      // its cards are plain panels with its own text colors
-      root.style.setProperty("--card", "var(--surface)"); root.style.setProperty("--card-tint", "55%");
-      root.style.setProperty("--card-muted", "var(--muted)"); root.style.setProperty("--card-accent", "var(--accent)");
     }
     applyCustom(theme.custom[dark ? "dark" : "light"]);
   }
   // A custom background also shades every panel from it — tiles, inputs, menus
   // and (unless set separately) cards — plus the lane panels and borders, so
-  // the whole board follows one color. A custom card color keeps only a light
-  // lane tint.
+  // the whole board follows one color. A custom card color recolors every card.
   function applyCustom(c) {
     var root = document.documentElement;
     if (c.bg) {
       root.style.setProperty("--bg", c.bg);
-      // panels: a step lighter than the page in dark mode, near-white in light mode
+      // cards and menus: a step lighter than the page in dark mode, near-white in light mode
       root.style.setProperty("--surface", effectiveDark()
-        ? "color-mix(in srgb, " + c.bg + ", var(--fg) 3%)"
+        ? "color-mix(in srgb, " + c.bg + ", var(--fg) 9%)"
         : "color-mix(in srgb, " + c.bg + ", #ffffff 70%)");
-      root.style.setProperty("--surface-2", "color-mix(in srgb, " + c.bg + ", var(--fg) 6%)");
+      root.style.setProperty("--surface-2", "color-mix(in srgb, " + c.bg + ", var(--fg) " + (effectiveDark() ? "4%" : "6%") + ")");
       root.style.setProperty("--line", "color-mix(in srgb, " + c.bg + ", var(--fg) 13%)");
       root.style.setProperty("--line-strong", "color-mix(in srgb, " + c.bg + ", var(--fg) 22%)");
     }
     if (c.card) {
       root.style.setProperty("--card", c.card);
-      root.style.setProperty("--card-tint", "12%");
+      // text and the outline on a custom card are mixed from the card itself,
+      // so they stay readable on whatever color was picked
+      root.style.setProperty("--card-muted", "color-mix(in srgb, var(--fg) 82%, " + c.card + ")");
+      root.style.setProperty("--card-accent", "color-mix(in srgb, var(--accent) 60%, var(--fg))");
+      root.style.setProperty("--card-line", "color-mix(in srgb, " + c.card + ", var(--fg) 14%)");
     }
   }
   function cacheTheme() { try { window.localStorage.setItem(THEME_KEY, JSON.stringify(theme)); } catch (e) {} }
@@ -2505,7 +2538,7 @@
       var sw = document.createElement("span"); sw.className = "th-sw"; sw.setAttribute("aria-hidden", "true");
       ["urgent", "important", "nice", "accent"].forEach(function (t) { var i = document.createElement("i"); i.style.background = pal[t]; sw.appendChild(i); });
       var nm = document.createElement("span"); nm.className = "th-name"; nm.textContent = THEMES[k].name + (k === "warm" ? " (default)" : "");
-      var ck = document.createElement("span"); ck.className = "th-check"; ck.setAttribute("aria-hidden", "true"); ck.textContent = theme.palette === k ? "✓" : "";
+      var ck = document.createElement("span"); ck.className = "th-check" + (theme.palette === k ? " on" : ""); ck.setAttribute("aria-hidden", "true");
       b.appendChild(sw); b.appendChild(nm); b.appendChild(ck);
       b.addEventListener("click", function () { setTheme({ palette: k }); var again = document.querySelector('#themeMenu [data-palette="' + k + '"]'); if (again) again.focus(); });
       menu.appendChild(b);
@@ -2522,7 +2555,7 @@
     var modeName = dark ? "dark" : "light";
     var h3 = document.createElement("div"); h3.className = "ph"; h3.textContent = "Custom colors · " + modeName + " mode"; menu.appendChild(h3);
     var mine = theme.custom[modeName];
-    var fg = tokenHex("fg") || (dark ? "#f1ece2" : "#211d17");
+    var fg = tokenHex("fg") || (dark ? "#ece8e0" : "#211d17");
     [["bg", "Background", "bg"], ["card", "Cards", "card"]].forEach(function (row) {
       var key = row[0];
       var r = document.createElement("div"); r.className = "th-row";

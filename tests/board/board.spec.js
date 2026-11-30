@@ -38,7 +38,7 @@
   await test("a malformed %-encoded link does not break rendering", async function () {
     var chip = $(".linkchip", card("2"));
     ok(chip, "card 2 has its link chip");
-    eq(chip.textContent, "🔗 %E0%A4");
+    eq(chip.textContent, "%E0%A4");
   });
   await test("an invalid card color is ignored", async function () {
     var st = card("4").getAttribute("style") || "";
@@ -260,9 +260,9 @@
   await test("an overdue card shows a red chip and counts in the Overdue stat", async function () {
     var chip = $(".duechip", card("1"));
     ok(chip && chip.classList.contains("over"), "overdue chip on card 1");
-    ok(/^📅 Overdue \d+d$/.test(chip.textContent), "chip text: " + chip.textContent);
+    ok(/^Overdue \d+d$/.test(chip.textContent), "chip text: " + chip.textContent);
     var far = $(".duechip", card("2"));
-    ok(far && !far.classList.contains("over") && !far.classList.contains("soon") && /^📅 Due /.test(far.textContent), "future chip: " + (far && far.className + " " + far.textContent));
+    ok(far && !far.classList.contains("over") && !far.classList.contains("soon") && /^Due /.test(far.textContent), "future chip: " + (far && far.className + " " + far.textContent));
     var tile = $$(".stat").filter(function (s) { return /Overdue/i.test(s.textContent); })[0];
     ok(tile, "Overdue tile exists");
     eq($(".statn", tile).textContent, "1", "overdue count");
@@ -343,7 +343,7 @@
     var root = document.documentElement;
     ok(root.classList.contains("mode-dark") && !root.classList.contains("mode-light"), "dark class");
     eq(rootVar("accent"), "#86cf88", "forest dark accent");
-    eq(getComputedStyle(root).getPropertyValue("--bg").trim(), "#1b1f22", "dark background");
+    eq(getComputedStyle(root).getPropertyValue("--bg").trim(), "#181715", "dark background");
     await pick('[data-mode="light"]');
     ok(root.classList.contains("mode-light") && !root.classList.contains("mode-dark"), "light class");
     eq(rootVar("accent"), "#2e6b30", "forest light accent");
@@ -397,11 +397,10 @@
     eq(rootVar("bg"), "", "Reset removes it");
     await themeReset();
   });
-  await test("a custom card color recolors every card with just a light lane tint", async function () {
+  await test("a custom card color recolors every card", async function () {
     await pick('[data-mode="light"]');
     await setColor("card", "#fff7d6");
     eq(rootVar("card"), "#fff7d6", "card token");
-    eq(rootVar("card-tint"), "12%", "lighter lane tint");
     var bg = getComputedStyle(card("4")).backgroundColor;
     ok(bg !== "" && bg !== "rgba(0, 0, 0, 0)", "card painted: " + bg);
     var arc = getComputedStyle($(".arc-item")).backgroundColor;
@@ -458,13 +457,13 @@
     ok(me, "Me option"); me.click(); await tick();
     ok(window.__writes.some(function (w) { return w[1] === "items/7" && w[2] && w[2].assignee === P.me; }), "assigned to me");
     var chip = $(".assignchip", card("7"));
-    ok(chip && chip.classList.contains("mine") && chip.textContent === "👤 You", "chip: " + (chip && chip.textContent));
+    ok(chip && chip.classList.contains("mine") && chip.textContent === "You", "chip: " + (chip && chip.textContent));
     chip.click(); await tick();
     var inp = $(".assignbox input", card("7")); inp.value = "ben"; inp.dispatchEvent(new Event("input")); await tick();
     var ben = $$(".assignbox .as-list button", card("7")).filter(function (b) { return b.textContent === "Ben Ortiz"; })[0];
     ok(ben, "search found Ben"); ben.click(); await tick();
     ok(window.__writes.some(function (w) { return w[1] === "items/7" && w[2] && w[2].assignee === P.ben; }), "assigned to Ben");
-    eq($(".assignchip", card("7")).textContent, "👤 Ben Ortiz");
+    eq($(".assignchip", card("7")).textContent, "Ben Ortiz");
   });
   await test("Mine shows only cards assigned to you", async function () {
     teamCard("7", "Ana's task", { createdBy: P.ana, assignee: P.me });
@@ -691,7 +690,7 @@
     ok(/8 images at most/.test($(".img-msg", card("4")).textContent), "says why");
   });
 
-  // ---- the default dark look (the owner's chosen colors) ----
+  // ---- the default look: quiet panels, color kept for meaning ----
   function rgb(el, prop) { return getComputedStyle(el)[prop]; }
   function near(a, b) { // "rgb(…)" or "color(srgb …)" within 1 per channel
     function parts(c) {
@@ -701,26 +700,53 @@
     }
     var x = parts(a), y = parts(b); return x.every(function (v, i) { return Math.abs(v - y[i]) <= 1.01; });
   }
-  await test("dark mode defaults to the slate page and brown cards", async function () {
+  // WCAG contrast of two computed colors ("rgb(…)" or "color(srgb …)")
+  function contrastOf(a, b) {
+    function lum(c) {
+      var m = (String(c).match(/[\d.]+/g) || []).map(Number).slice(0, 3);
+      if (!/^color\(/.test(c)) m = m.map(function (v) { return v / 255; });
+      return m.map(function (v) { return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); })
+        .reduce(function (acc, v, i) { return acc + v * [0.2126, 0.7152, 0.0722][i]; }, 0);
+    }
+    var x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
+  }
+  await test("dark mode defaults to one warm-neutral tone: page, lanes, then cards", async function () {
     await pick('[data-palette="warm"]'); await pick('[data-mode="dark"]'); $("#themeBtn").click(); await tick();
     var cs = getComputedStyle(document.documentElement);
-    eq([cs.getPropertyValue("--bg").trim(), cs.getPropertyValue("--surface").trim(), cs.getPropertyValue("--card").trim()], ["#1b1f22", "#212528", "#624f32"]);
-    eq(rgb(document.body, "backgroundColor"), "rgb(27, 31, 34)", "page");
-    eq(rgb($(".arc-item"), "backgroundColor"), "rgb(98, 79, 50)", "archive card");
+    eq([cs.getPropertyValue("--bg").trim(), cs.getPropertyValue("--surface-2").trim(), cs.getPropertyValue("--surface").trim()], ["#181715", "#1f1d1b", "#272522"]);
+    eq(rgb(document.body, "backgroundColor"), "rgb(24, 23, 21)", "page");
+    eq(rgb($(".col"), "backgroundColor"), "rgb(31, 29, 27)", "lane");
+    eq(rgb(card("4"), "backgroundColor"), "rgb(39, 37, 34)", "card");
+    eq(rgb($(".arc-item"), "backgroundColor"), "rgb(39, 37, 34)", "archive card");
     await themeReset();
   });
-  await test("text on the brown cards is lifted to stay readable", async function () {
-    await pick('[data-mode="dark"]'); $("#themeBtn").click(); await tick();
-    eq(rgb($(".why", card("1")), "color"), "rgb(195, 188, 177)", "note text on a card");
-    eq(rgb($(".workbtn", card("1")), "color"), "rgb(185, 182, 245)", "Work on this on a card");
-    eq(rgb($("#searchInput"), "color"), rgb(document.body, "color"), "text outside cards unchanged");
-    ok(rgb($(".statl"), "color") === "rgb(167, 157, 140)", "muted text outside cards keeps its color: " + rgb($(".statl"), "color"));
+  await test("a card carries no priority stripe or tint; its lane names the priority", async function () {
+    await pick('[data-mode="light"]'); $("#themeBtn").click(); await tick();
+    var a = getComputedStyle(card("1")), b = getComputedStyle(card("2"));
+    eq(a.borderLeftWidth, "1px", "no thick left edge");
+    eq(a.backgroundColor, b.backgroundColor, "urgent and important cards share one surface");
+    var pip = $('.col[data-col="urgent"] .pip'), pip2 = $('.col[data-col="important"] .pip');
+    ok(rgb(pip, "backgroundColor") !== rgb(pip2, "backgroundColor"), "the lane dots still differ");
     await themeReset();
   });
-  await test("other palettes keep plain cards in dark mode", async function () {
+  await test("every palette keeps the same plain cards in dark mode", async function () {
     await pick('[data-palette="ocean"]'); await pick('[data-mode="dark"]'); $("#themeBtn").click(); await tick();
-    eq(rgb($(".arc-item"), "backgroundColor"), rgb($(".stat"), "backgroundColor"), "card = panel color, not brown");
-    eq(rgb($(".workbtn", card("1")), "color"), "rgb(92, 195, 240)", "Ocean's own accent on cards");
+    eq(rgb($(".arc-item"), "backgroundColor"), "rgb(39, 37, 34)", "card = panel color");
+    eq(rootVar("accent"), "#5cc3f0", "Ocean's own accent");
+    ok(contrastOf(rgb($(".linkchip", card("2")), "color"), rgb(card("2"), "backgroundColor")) >= 4.5, "its accent reads on a card");
+    await themeReset();
+  });
+  await test("text stays readable on a custom card color", async function () {
+    window.__remote("meta/theme", { palette: "warm", mode: "dark", custom: { dark: { bg: "#1b1f22", card: "#624f32" }, light: {} } }); await tick(80);
+    var bg = rgb(card("1"), "backgroundColor");
+    eq(bg, "rgb(98, 79, 50)", "the card takes the custom color");
+    var note = contrastOf(rgb($(".why", card("1")), "color"), bg);
+    ok(note >= 4.5, "note text contrast on the custom card: " + note.toFixed(2));
+    var id = contrastOf(rgb($(".idtag", card("1")), "color"), bg);
+    ok(id >= 4.5, "card number contrast: " + id.toFixed(2));
+    eq(rgb($("#searchInput"), "color"), rgb(document.body, "color"), "text outside cards is unchanged");
+    window.__remote("meta/theme", { palette: "warm", mode: "auto", custom: { light: {}, dark: {} } }); await tick(80);
+    eq(rootVar("card-muted"), "", "resetting the color removes the text mix");
     await themeReset();
   });
   await test("Light mode shows light cards even when Claude itself is dark", async function () {
@@ -731,17 +757,34 @@
     document.documentElement.removeAttribute("data-theme");
     await themeReset();
   });
-  await test("the default paints the same colors as the owner's saved custom colors", async function () {
-    await pick('[data-mode="dark"]'); $("#themeBtn").click(); await tick();
-    // looked up fresh each time: a theme change re-renders tiles and cards
-    var probes = [function () { return document.body; }, function () { return $(".stat"); }, function () { return $(".col"); }, function () { return card("4"); }, function () { return $(".arc-item"); }];
-    var paint = function () { return probes.map(function (f) { return rgb(f(), "backgroundColor"); }); };
-    var before = paint();
-    window.__remote("meta/theme", { palette: "warm", mode: "dark", custom: { dark: { bg: "#1b1f22", card: "#624f32" }, light: {} } }); await tick();
-    var after = paint();
-    before.forEach(function (b, i) { ok(near(b, after[i]), "probe " + i + ": default " + b + " vs custom " + after[i]); });
-    window.__remote("meta/theme", { palette: "warm", mode: "auto", custom: { light: {}, dark: {} } }); await tick();
-    await themeReset();
+  await test("icons are drawn, not emoji: card buttons hold no glyph text", async function () {
+    var emoji = /[\u2190-\u21ff\u2300-\u27bf\u2b00-\u2bff\ud83c-\ud83e]/;
+    var withGlyph = $$(".card button, .card .qw, .arc-item button, .toolbar button, .titlerow button").filter(function (b) { return emoji.test(b.textContent); });
+    eq(withGlyph.map(function (b) { return b.className + ":" + b.textContent; }), [], "glyphs left in buttons");
+    var cmt = $(".cmtbtn", card("1"));
+    var before = getComputedStyle(cmt, "::before");
+    ok(/url\(/.test(before.maskImage || before.webkitMaskImage || ""), "the comment button paints a mask icon: " + (before.maskImage || before.webkitMaskImage));
+    eq(before.width, "16px", "icon size");
+    eq($(".workbtn", card("1")).textContent, "Work on this", "the hand-off button keeps its words");
+  });
+  await test("the stats are one line of facts under the toolbar", async function () {
+    var stats = $$(".stat");
+    eq(stats.length, 6, "six facts");
+    eq(stats.map(function (st) { return $(".statl", st).textContent; }), ["Active", "In progress", "Done · 7d", "Oldest active", "Avg age", "Overdue"]);
+    var cs = getComputedStyle(stats[0]);
+    eq(cs.borderTopWidth, "0px", "no tile outline");
+    eq(cs.backgroundColor, "rgba(0, 0, 0, 0)", "no tile background");
+    var tops = stats.map(function (st) { return Math.round(st.getBoundingClientRect().top); });
+    ok(tops.every(function (t) { return t === tops[0]; }), "on one line at this width: " + tops.join(","));
+  });
+  await test("an empty board says how a card gets here", async function () {
+    ok($("#boardEmpty").hidden, "hidden while there are cards");
+    var docs = window.__seed(); Object.keys(docs).forEach(function (k) { if (docs[k].status !== "done") delete docs[k]; });
+    window.__reset(docs); await tick(80);
+    ok(!$("#boardEmpty").hidden, "shown on an empty board");
+    ok(/save to backlog/.test($("#boardEmpty").textContent), "names the way in: " + $("#boardEmpty").textContent);
+    window.__reset(); await tick(80);
+    ok($("#boardEmpty").hidden, "hidden again");
   });
 
   // ---- accessibility ----
@@ -845,7 +888,7 @@
   });
   await test("every card and archive button has an accessible name", async function () {
     var bad = $$(".card button, .arc-item button").filter(function (b) {
-      return !(b.getAttribute("aria-label") || b.textContent.replace(/[▾▸⇅✓✕↺🔗]/g, "").trim());
+      return !(b.getAttribute("aria-label") || b.textContent.trim());
     });
     eq(bad.map(function (b) { return b.className; }), [], "unnamed buttons");
   });

@@ -6,6 +6,26 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-11-30
+
+### Changed
+- **A calmer board.** The page was restyled so the cards are what you look at:
+  - Cards are quiet panels on soft lane panels, in one warm-neutral tone. The colored stripe
+    and tint on every card are gone; the dot beside the lane's name says the priority, and a
+    card you gave a color still shows it.
+  - One drawn icon set replaces the emoji, which brought their own colors and looked
+    different on every system.
+  - The six stat tiles are now one line of facts, the toolbar lost its box, and search comes
+    first.
+  - The header is the board's name. The instruction sentence lives in **Help**, the legend
+    is gone, and an empty board says how a card gets there.
+  - Value is a five-step bar instead of five dots.
+  - In dark mode the default is a warm near-black instead of slate with brown cards. **A
+    board with saved custom colors keeps them** (Theme → *Reset* shows the new default),
+    and text on a custom card color is now mixed from that color, so it stays readable.
+  Nothing was removed from a card, and all six palettes still meet contrast guidelines in
+  light and dark.
+
 ## [0.15.0] - 2026-11-28
 
 ### Changed
@@ -258,6 +278,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.16.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.0
 [0.15.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.15.0
 [0.14.1]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.14.1
 [0.14.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.14.0
