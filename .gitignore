@@ -14,5 +14,5 @@ backlogs/
 .DS_Store
 Thumbs.db
 
-# Build output (scripts/build-publish.mjs)
+# Scratch output (nothing is built: board.html is published as it is)
 dist/

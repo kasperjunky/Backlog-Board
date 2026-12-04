@@ -6,6 +6,17 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.3] - 2026-12-04
+
+### Fixed
+- **A board update can no longer leave the page wrapped twice.** The board page was
+  written without a doctype, and Claude was told to add a page skeleton by hand when the
+  publishing tool didn't. Publishing tools differ and change: one now adds its own
+  skeleton when it replaces an already-wrapped page, so a board could end up with two.
+  The board page is now complete in itself and is always published exactly as it is, and
+  it works the same whether a tool stores it untouched or wraps it. The board tests run on
+  both shapes.
+
 ## [0.16.2] - 2026-12-04
 
 ### Added
@@ -295,6 +306,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.16.3]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.3
 [0.16.2]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.2
 [0.16.1]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.1
 [0.16.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.0

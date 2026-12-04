@@ -6,7 +6,7 @@ import { spawn } from 'node:child_process'
 import { mkdtempSync, rmSync, readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { ROOT } from './build-publish.mjs'
+import { ROOT } from './page.mjs'
 
 const SERVER = join(ROOT, 'cursor', 'backlog-mcp.mjs')
 const mod = await import('file:///' + SERVER.replace(/\\/g, '/'))

@@ -1,3 +1,8 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- A complete page: publish this file exactly as it is. If a publishing tool puts it
+     inside a skeleton of its own, browsers ignore the doctype above and nothing changes. -->
 <title>Backlog Board</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <style>
@@ -120,9 +125,11 @@
   }
 
   * { box-sizing: border-box; }
-  /* Base reset, repeated here so the board looks the same whether or not the
-     publishing tool wraps it in the standard artifact skeleton. */
+  /* Base reset. The page carries everything it needs, so it looks the same
+     whether a publishing tool stores it as it is or wraps it in a skeleton. */
+  :root { padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px); }
   [hidden] { display: none !important; }
+  img { max-width: 100%; }
   body {
     margin: 0;
     font-size: 14px;

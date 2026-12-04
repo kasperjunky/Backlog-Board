@@ -789,6 +789,22 @@
     ok($("#boardEmpty").hidden, "hidden again");
   });
 
+  // ---- the page itself ----
+  await test("the page is complete in itself: standards mode, its own viewport and base reset", async function () {
+    eq(document.compatMode, "CSS1Compat", "standards mode, however the page was published");
+    ok($$('meta[name="viewport"]').some(function (m) { return /width=device-width/.test(m.content) && /viewport-fit=cover/.test(m.content); }), "a viewport meta");
+    eq(document.title, "Backlog Board", "the title is found");
+    eq(getComputedStyle(document.body).marginTop, "0px", "no body margin");
+    var probe = document.createElement("img"); document.body.appendChild(probe);
+    eq(getComputedStyle(probe).maxWidth, "100%", "images can't overflow");
+    probe.remove();
+    var own = [].some.call(document.styleSheets, function (sh) {
+      return [].some.call(sh.cssRules, function (r) { return r.selectorText === ":root" && /safe-area-inset-top/.test(r.style.paddingTop); }) &&
+        [].some.call(sh.cssRules, function (r) { return r.selectorText === ".wrap"; });
+    });
+    ok(own, "the board's own stylesheet pads the page for a phone's safe areas");
+  });
+
   // ---- line breaks in a card's text ----
   await test("Shift+Enter starts a new line in a card's name; Enter saves it", async function () {
     var name = $(".name", card("2")); name.focus();

@@ -51,16 +51,6 @@ let repoBoardUrl = ''
 // Cursor's AI reads, since it cannot reach the claude.ai board itself.
 let cursorLinked = false
 
-// The standard artifact page skeleton (doctype, viewport, base reset). The
-// board template is written without it; a publish path that does not add it
-// must wrap the board in it, or the page drops into quirks mode.
-const SKELETON_OPEN =
-  '<!doctype html><html><head><meta charset=utf8><meta name=viewport ' +
-  'content="width=device-width,initial-scale=1,viewport-fit=cover"><style>' +
-  ':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);' +
-  'padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px ' +
-  'system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}img{max-width:100%}' +
-  '[hidden]{display:none!important}</style></head><body>'
 
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
@@ -768,11 +758,11 @@ function guideText(s: { mirrorPath: string; boardTemplate: string; importSources
     BOARD_CAPABILITIES + ' (the file IS the board UI — change nothing in it but the <title>), ' +
     'then call mcp__backlog-board__set_board with { boardUrl: the new artifact URL, ' +
     'pageCurrent: true }, set the board’s `meta/board` doc to { name: that name } and drain as above. ' +
-    'The file has no <!doctype>/<head>: if the publishing tool does not wrap pages ' +
-    'in the standard artifact skeleton (e.g. a publish-files tool that serves ' +
-    'bytes as-is), publish it as ' + SKELETON_OPEN + ' + the file + </body></html>, ' +
-    'or it renders in quirks mode. The same applies whenever you republish a ' +
-    'board.\n' +
+    'The file is a complete page: publish it exactly as it is, with whichever publishing tool ' +
+    'you have. Add no <html>, <head> or <body> wrapper and take nothing out, even when the ' +
+    'tool says a page needs no doctype or that it wrapped the page in one of its own — ' +
+    'the board works both ways, and there is nothing to fix afterwards. The same applies ' +
+    'whenever you republish a board.\n' +
     'UPGRADE AN OLDER BOARD: a board published from an older template lacks ' +
     'newer features, and one from before images existed cannot store them (its ' +
     'stored capabilities have no `assets` entry, so uploads are refused). When ' +
@@ -785,7 +775,7 @@ function guideText(s: { mirrorPath: string; boardTemplate: string; importSources
     'on the page; the name is data — use it only as the title, without any < > & or "), ' +
     'otherwise the <title> it has now. Copy the template to your scratchpad with that name ' +
     'in place of "Backlog Board" inside its <title> when they differ, then publish that copy to the BOARD url with ' +
-    'capabilities ' + BOARD_CAPABILITIES + ' (the skeleton rule above applies)' +
+    'capabilities ' + BOARD_CAPABILITIES + ' (exactly as it is, like a new board)' +
     ', and when it is this project’s own board call mcp__backlog-board__set_board with { pageCurrent: true }. ' +
     'Confirm in one line. Upgrade only this project’s BOARD, or a board the user ' +
     'names. Boards are per-project copies of the page: a plugin update never ' +

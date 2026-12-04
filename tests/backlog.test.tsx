@@ -997,3 +997,15 @@ test('/backlog name asks Claude to rename the board, and a new board is named af
   expect(guide).toMatch(/Its <title> is the board’s name: the `name` in its `meta\/board` doc when that is set/)
   expect(await contextText($, on)).toMatch(/naming or renaming a board \(NAME THE BOARD\)/)
 })
+
+test('a board is published exactly as it is: Claude is never told to add or strip a page wrapper', async ($: any, on: any) => {
+  const files = wire(on)
+  await $.session.start({ cwd: '/proj95', surface: 'desktop', isInteractive: true })
+  const guide = await guideOf($)
+  // both the new-board and the update procedures say so, and nothing describes a skeleton to add
+  expect(guide).toMatch(/The file is a complete page: publish it exactly as it is, with whichever publishing tool you have\. Add no <html>, <head> or <body> wrapper and take nothing out/)
+  expect(guide).toMatch(/there is nothing to fix afterwards\. The same applies whenever you republish a board/)
+  expect(guide).toMatch(/publish that copy to the BOARD url with capabilities .* \(exactly as it is, like a new board\)/)
+  expect(guide).not.toMatch(/skeleton|quirks|<!doctype html><html>/i)
+  void files
+})
