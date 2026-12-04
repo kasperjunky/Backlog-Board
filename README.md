@@ -104,8 +104,10 @@ its first line what they show.
 
 ### A tour of the board
 
-**? Help**, next to the board's name, opens this tour on the board itself, so anyone the
-board is shared with can read it without installing anything.
+**? Help**, next to the board's name, opens a short guide on the board itself: what to say
+in chat, how to hand a card to Claude, how to move and finish cards, and how to update the
+board when a new version comes out. Anyone the board is shared with can read it without
+installing anything. The full tour is below.
 
 **Lanes.** Cards sit in three lanes — **Urgent**, **Important**, **Nice to have** — plus an
 **Archive** at the bottom for finished cards. Click the **+** next to a lane's name to add a
@@ -332,7 +334,7 @@ them out; say *"show backlog"* there).
 newer installed (no Claude Code needed for this part):
 
 ```
-npx -y github:kasperjunky/Backlog-Board#backlog--v0.16.3 setup
+npx -y github:kasperjunky/Backlog-Board#backlog--v0.16.4 setup
 ```
 
 That writes two files into the project's `.cursor/` folder (keeping anything already there):
@@ -346,7 +348,7 @@ That writes two files into the project's `.cursor/` folder (keeping anything alr
     "mcpServers": {
       "backlog": {
         "command": "npx",
-        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.16.3", "--project", "${workspaceFolder}"]
+        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.16.4", "--project", "${workspaceFolder}"]
       }
     }
   }

@@ -789,6 +789,24 @@
     ok($("#boardEmpty").hidden, "hidden again");
   });
 
+  // ---- help ----
+  await test("Help leads with what to say in chat, and says how a new version reaches the board", async function () {
+    $("#helpBtn").click(); await tick();
+    var body = $(".help-overlay .help-body"); ok(body, "help open");
+    eq($$("h3", body).map(function (h) { return h.textContent; }), ["In chat", "Hand work to Claude", "Move and prioritize", "Finish and tidy", "When a new version comes out", "Team boards"], "sections, in order");
+    var codes = $$("code", body).map(function (c) { return c.textContent; });
+    ["save to backlog: …", "do item #23", "start my backlog pick", "update backlog board", "claude plugin marketplace update backlog-board", "claude plugin update backlog-board@backlog-board"].forEach(function (c) {
+      ok(codes.indexOf(c) >= 0, "names " + c);
+    });
+    ok(/cards, comments, images, colors and the board's name stay/.test(body.textContent), "says what an update keeps");
+    // a long command wraps instead of pushing the dialog wider than a phone
+    var card = $(".help-card"); card.style.width = "300px"; await tick();
+    ok(body.scrollWidth <= body.clientWidth, "no sideways scroll at 300px: " + body.scrollWidth + " > " + body.clientWidth);
+    card.style.width = "";
+    key(document.activeElement || document.body, "Escape"); await tick();
+    ok(!$(".help-overlay"), "closed");
+  });
+
   // ---- the page itself ----
   await test("the page is complete in itself: standards mode, its own viewport and base reset", async function () {
     eq(document.compatMode, "CSS1Compat", "standards mode, however the page was published");

@@ -6,6 +6,18 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.4] - 2026-12-04
+
+### Changed
+- **A shorter Help.** It now leads with what to say in chat and what to hand to Claude,
+  then moving, finishing and team boards, with bold headings and one idea per line. The
+  tour of every button on a card and the list of `/backlog` commands are gone from it (the
+  README has both).
+
+### Added
+- **Help says how a new version reaches you:** say "update backlog board" for the board,
+  and the two commands that update the plugin itself, with what an update keeps.
+
 ## [0.16.3] - 2026-12-04
 
 ### Fixed
@@ -306,6 +318,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.16.4]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.4
 [0.16.3]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.3
 [0.16.2]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.2
 [0.16.1]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.1
