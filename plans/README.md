@@ -26,7 +26,7 @@ out the same day. 007 (a design step) was done the same day too: **no plan remai
 Status values: TODO | IN PROGRESS | DONE | BLOCKED (with one-line reason) | REJECTED (with one-line rationale — finding fixed independently or approach abandoned)
 
 Test counts on 2026-11-28, after the fixes, the two bookkeeping tools, the guide tool and backup/restore:
-51 mod tests, 23 Cursor server tests, 77 board tests (after the board restyle). Plans 001–005 quote the earlier counts
+51 mod tests, 23 Cursor server tests, 81 board tests (after line breaks in card text). Plans 001–005 quote the earlier counts
 (39 / 19 / 65).
 
 ## Dependency notes

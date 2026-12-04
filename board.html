@@ -228,6 +228,7 @@
 
   .card .row1 { display: flex; align-items: flex-start; gap: 8px; }
   .card .name { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.35; outline: none; border-radius: 6px; padding: 1px 3px; margin: -1px -3px; word-break: break-word; }
+  .card .name, .card .why, .arc-item .nm, .arc-item .arc-why { white-space: pre-wrap; }
   .card .name:focus { background: var(--bg); box-shadow: 0 0 0 2px var(--accent); }
   .card .idtag { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; flex: none; padding-top: 2px; }
 
@@ -465,12 +466,12 @@
   .exp-btn:hover { border-color: var(--accent); }
 
   .adder { padding: 10px 10px 0; }
-  .adder input { width: 100%; font: inherit; font-size: 13.5px; border: 1px dashed var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 9px; padding: 7px 10px; }
+  .adder textarea { display: block; width: 100%; resize: none; overflow: hidden; line-height: 1.4; font: inherit; font-size: 13.5px; border: 1px dashed var(--line-strong); background: var(--surface); color: var(--fg); border-radius: 9px; padding: 7px 10px; }
   .col-head .laneadd { flex: none; width: 22px; height: 22px; margin-left: -2px; display: inline-flex; align-items: center; justify-content: center; padding: 0; font: inherit; font-size: 16px; font-weight: 600; line-height: 1; color: var(--muted); background: transparent; border: 1px solid transparent; border-radius: 6px; cursor: pointer; }
   .col-head .laneadd:hover, .col-head .laneadd[aria-expanded="true"] { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); background: var(--surface); }
   .col-head .laneadd:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-  .adder input:focus { outline: none; border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
-  .adder input::placeholder { color: var(--muted); }
+  .adder textarea:focus { outline: none; border-style: solid; border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .adder textarea::placeholder { color: var(--muted); }
 
   .archive { margin-top: 26px; border-top: 1px solid var(--line); padding-top: 16px; }
   .archive summary { cursor: pointer; font-size: 13.5px; font-weight: 650; color: var(--muted); list-style: none; display: flex; align-items: center; gap: 8px; }
@@ -616,17 +617,17 @@
   <div class="board" id="board">
     <section class="col" data-col="urgent">
       <div class="col-head"><span class="pip"></span><h2>Urgent</h2><button type="button" class="laneadd" data-add-open="urgent" aria-label="Add a card to Urgent (N)" title="Add a card to Urgent (N)" aria-expanded="false">+</button><span class="count" data-count>0</span></div>
-      <div class="adder" hidden><input data-add="urgent" placeholder="New Urgent card — Enter to add, Esc to close" aria-label="New Urgent card" maxlength="120"></div>
+      <div class="adder" hidden><textarea data-add="urgent" rows="1" placeholder="New Urgent card — Enter adds it, Shift+Enter starts a new line" aria-label="New Urgent card" maxlength="200" enterkeyhint="done"></textarea></div>
       <ul class="list" data-list="urgent" aria-label="Urgent"></ul>
     </section>
     <section class="col" data-col="important">
       <div class="col-head"><span class="pip"></span><h2>Important</h2><button type="button" class="laneadd" data-add-open="important" aria-label="Add a card to Important (N)" title="Add a card to Important (N)" aria-expanded="false">+</button><span class="count" data-count>0</span></div>
-      <div class="adder" hidden><input data-add="important" placeholder="New Important card — Enter to add, Esc to close" aria-label="New Important card" maxlength="120"></div>
+      <div class="adder" hidden><textarea data-add="important" rows="1" placeholder="New Important card — Enter adds it, Shift+Enter starts a new line" aria-label="New Important card" maxlength="200" enterkeyhint="done"></textarea></div>
       <ul class="list" data-list="important" aria-label="Important"></ul>
     </section>
     <section class="col" data-col="nice">
       <div class="col-head"><span class="pip"></span><h2>Nice to have</h2><button type="button" class="laneadd" data-add-open="nice" aria-label="Add a card to Nice to have (N)" title="Add a card to Nice to have (N)" aria-expanded="false">+</button><span class="count" data-count>0</span></div>
-      <div class="adder" hidden><input data-add="nice" placeholder="New Nice to have card — Enter to add, Esc to close" aria-label="New Nice to have card" maxlength="120"></div>
+      <div class="adder" hidden><textarea data-add="nice" rows="1" placeholder="New Nice to have card — Enter adds it, Shift+Enter starts a new line" aria-label="New Nice to have card" maxlength="200" enterkeyhint="done"></textarea></div>
       <ul class="list" data-list="nice" aria-label="Nice to have"></ul>
     </section>
   </div>
@@ -710,6 +711,20 @@
   // directly, so the same bounds hold on the way in: an oversized name, note
   // or subtask list renders clipped instead of stalling the board.
   var TEXT_MAX = { name: 200, notes: 2000, result: 2000, link: 2000, subtask: 200, comment: 1000 }, SUBTASKS_MAX = 100, COMMENTS_MAX = 100;
+  // A card's name and note may hold line breaks (Shift+Enter while typing).
+  // multiLine keeps them: each line trimmed, blank lines dropped at both ends
+  // and squeezed to one in between. oneLine is for the places that need a
+  // single line: announcements, labels, the Markdown export.
+  function multiLine(v, max) {
+    var out = [];
+    String(v == null ? "" : v).replace(/\r\n?/g, "\n").split("\n").forEach(function (l) {
+      l = l.replace(/\s+/g, " ").trim();
+      if (l || (out.length && out[out.length - 1])) out.push(l);
+    });
+    while (out.length && !out[out.length - 1]) out.pop();
+    return out.join("\n").slice(0, max).trim();
+  }
+  function oneLine(v) { return String(v == null ? "" : v).replace(/\s+/g, " ").trim(); }
   function clipText(v, max) {
     var s = typeof v === "string" ? v : "";
     return s.length > max ? s.slice(0, max - 1) + "…" : s;
@@ -813,7 +828,7 @@
         var v = inp.value.replace(/\s+/g, " ").trim(); if (!v) return;
         patch(it.id, { comments: freshList(it.id, "comments").concat([{ by: me.id || null, at: new Date().toISOString(), text: v }]).slice(-COMMENTS_MAX) });
         var f = document.querySelector(cardSel(it.id) + " .thread input"); if (f) f.focus();
-        announce("Comment added to “" + it.name + "”.");
+        announce("Comment added to “" + oneLine(it.name) + "”.");
       });
       add.appendChild(inp); wrap.appendChild(add);
     }
@@ -974,17 +989,17 @@
     removeItem(it.id);
     undo.items.push(snap);
     showUndoToast();
-    announce("Deleted “" + it.name + "”. Undo is available for " + Math.round(UNDO_MS / 1000) + " seconds.");
+    announce("Deleted “" + oneLine(it.name) + "”. Undo is available for " + Math.round(UNDO_MS / 1000) + " seconds.");
   }
   function showUndoToast() {
     clearTimeout(undo.timer);
     toastEl.textContent = "";
     var n = undo.items.length;
     var msg = document.createElement("span"); msg.className = "tmsg";
-    msg.textContent = n === 1 ? "Deleted “" + undo.items[0].name + "”" : "Deleted " + n + " cards";
+    msg.textContent = n === 1 ? "Deleted “" + oneLine(undo.items[0].name) + "”" : "Deleted " + n + " cards";
     msg.title = undo.items.map(function (i) { return i.name; }).join("\n");
     var u = document.createElement("button"); u.type = "button"; u.className = "tundo"; u.textContent = "Undo";
-    u.setAttribute("aria-label", n === 1 ? "Undo deleting " + undo.items[0].name : "Undo deleting " + n + " cards");
+    u.setAttribute("aria-label", n === 1 ? "Undo deleting " + oneLine(undo.items[0].name) : "Undo deleting " + n + " cards");
     u.addEventListener("click", undoDelete);
     var x = document.createElement("button"); x.type = "button"; x.className = "tx"; x.setAttribute("aria-label", "Dismiss");
     x.addEventListener("click", hideUndoToast);
@@ -1007,7 +1022,7 @@
       writeFull(snap);
     });
     render();
-    announce(back.length === 1 ? "Restored “" + back[0].name + "”." : "Restored " + back.length + " cards.");
+    announce(back.length === 1 ? "Restored “" + oneLine(back[0].name) + "”." : "Restored " + back.length + " cards.");
   }
   document.addEventListener("keydown", function (e) {
     if (e.key === "Escape" && !toastEl.hidden && toastEl.contains(document.activeElement)) hideUndoToast();
@@ -1096,7 +1111,7 @@
   }
 
   function addItem(col, name) {
-    name = name.trim(); if (!name) return;
+    name = multiLine(name, TEXT_MAX.name); if (!name) return;
     var id = "b" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
     var it = { id: id, name: name, priority: col, value: 3, effort: "M", notes: "", collapsed: false, color: null, result: "", link: "", subtasks: [], status: "todo", order: maxOrder(col) + 1, addedAt: today(), finishedAt: null, createdBy: me.id || null, assignee: null };
     state.items.push(it); render(); writeFull(it);
@@ -1175,14 +1190,16 @@
     caret.addEventListener("click", function () { patch(it.id, { collapsed: !it.collapsed }); });
     var name = document.createElement("div");
     name.className = "name"; name.contentEditable = "true"; name.spellcheck = false;
-    name.setAttribute("role", "textbox"); name.setAttribute("aria-label", "Card name");
+    name.setAttribute("role", "textbox"); name.setAttribute("aria-multiline", "true"); name.setAttribute("aria-label", "Card name");
     name.textContent = it.name;
     name.addEventListener("focus", function () { name.dataset.orig = name.textContent; });
-    name.addEventListener("keydown", function (e) { if (e.key === "Enter") { e.preventDefault(); name.blur(); } });
+    // Enter saves; Shift+Enter starts a new line (innerText reads the breaks the browser put in)
+    name.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); name.blur(); } });
     name.addEventListener("blur", function () {
-      var v = name.textContent.replace(/\s+/g, " ").trim().slice(0, 200);
+      var v = multiLine(name.innerText, TEXT_MAX.name);
       if (!v) { name.textContent = name.dataset.orig || it.name; return; }
-      if (v !== it.name) { name.textContent = v; patch(it.id, { name: v }); }
+      name.textContent = v;
+      if (v !== it.name) patch(it.id, { name: v });
     });
     var idtag = document.createElement("span"); idtag.className = "idtag"; idtag.textContent = "#" + cardLabel(it);
     row1.appendChild(caret); row1.appendChild(name);
@@ -1192,13 +1209,13 @@
     // why it matters (editable note)
     var why = document.createElement("div");
     why.className = "why"; why.contentEditable = "true"; why.spellcheck = false;
-    why.setAttribute("role", "textbox"); why.setAttribute("aria-label", "Why it matters");
+    why.setAttribute("role", "textbox"); why.setAttribute("aria-multiline", "true"); why.setAttribute("aria-label", "Why it matters");
     why.setAttribute("data-ph", "Why it matters — click to add a note…");
     why.textContent = it.notes || "";
     why.addEventListener("focus", function () { why.dataset.orig = why.textContent; });
-    why.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); why.blur(); } });
+    why.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); why.blur(); } });
     why.addEventListener("blur", function () {
-      var v = why.textContent.replace(/\s+/g, " ").trim().slice(0, 2000);
+      var v = multiLine(why.innerText, TEXT_MAX.notes);
       why.textContent = v;
       if (v !== (it.notes || "")) patch(it.id, { notes: v });
     });
@@ -1427,12 +1444,12 @@
     var it = byId(id); if (!it || !canReorder()) return;
     var ids = inCol(it.priority).map(function (i) { return i.id; });
     var at = ids.indexOf(id), to = at + dir;
-    if (at < 0 || to < 0 || to >= ids.length) { announce("“" + it.name + "” is already at the " + (dir < 0 ? "top" : "bottom") + " of " + PRIORITY_LABEL[it.priority] + "."); return; }
+    if (at < 0 || to < 0 || to >= ids.length) { announce("“" + oneLine(it.name) + "” is already at the " + (dir < 0 ? "top" : "bottom") + " of " + PRIORITY_LABEL[it.priority] + "."); return; }
     ids.splice(at, 1); ids.splice(to, 0, id);
     applyLane(it.priority, ids);
     refocus = { id: id, act: act };
     render();
-    announce("Moved “" + it.name + "” to position " + (to + 1) + " of " + ids.length + " in " + PRIORITY_LABEL[it.priority] + ".");
+    announce("Moved “" + oneLine(it.name) + "” to position " + (to + 1) + " of " + ids.length + " in " + PRIORITY_LABEL[it.priority] + ".");
   }
   function moveToLane(id, col) {
     var it = byId(id); if (!it || it.priority === col || !canReorder()) return;
@@ -1441,10 +1458,10 @@
     applyLane(col, inCol(col).filter(function (i) { return i.id !== id; }).map(function (i) { return i.id; }).concat([id]));
     refocus = { id: id, act: "lane-" + from };
     render();
-    announce("Moved “" + it.name + "” to the bottom of " + PRIORITY_LABEL[col] + ".");
+    announce("Moved “" + oneLine(it.name) + "” to the bottom of " + PRIORITY_LABEL[col] + ".");
   }
   function makeMover(it) {
-    var row = document.createElement("div"); row.className = "mover"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Move “" + it.name + "”");
+    var row = document.createElement("div"); row.className = "mover"; row.setAttribute("role", "group"); row.setAttribute("aria-label", "Move “" + oneLine(it.name) + "”");
     var ok = canReorder();
     function btn(label, act, aria, fn, disabled) {
       var b = document.createElement("button"); b.type = "button"; b.className = "mv"; b.textContent = label; b.dataset.act = act;
@@ -1638,7 +1655,7 @@
     var close = document.createElement("button"); close.type = "button"; close.className = "lb-close"; close.textContent = "Close";
     function show() {
       img.src = imgSrc(imgs[k].id); full.href = imgSrc(imgs[k].id);
-      cap.textContent = it.name + " — " + (k + 1) + " / " + imgs.length;
+      cap.textContent = oneLine(it.name) + " — " + (k + 1) + " / " + imgs.length;
       prev.disabled = k === 0; next.disabled = k === imgs.length - 1;
     }
     function done() { ov.remove(); document.removeEventListener("keydown", onKey, true); if (returnTo && document.contains(returnTo)) returnTo.focus(); }
@@ -1867,9 +1884,9 @@
       var top = document.createElement("div"); top.className = "arc-top";
       var nm = document.createElement("span"); nm.className = "nm"; nm.textContent = it.name;
       var acts = document.createElement("div"); acts.className = "arc-actions";
-      var res = document.createElement("button"); res.className = "iconbtn restorebtn"; res.type = "button"; res.title = "Restore to board"; res.setAttribute("aria-label", "Restore " + it.name + " to board");
+      var res = document.createElement("button"); res.className = "iconbtn restorebtn"; res.type = "button"; res.title = "Restore to board"; res.setAttribute("aria-label", "Restore " + oneLine(it.name) + " to board");
       res.addEventListener("click", function () { patch(it.id, { status: "todo", finishedAt: null, order: maxOrder(it.priority) + 1 }); });
-      var del = document.createElement("button"); del.className = "iconbtn danger"; del.type = "button"; del.title = "Delete (Undo for 10 s)"; del.setAttribute("aria-label", "Delete " + it.name);
+      var del = document.createElement("button"); del.className = "iconbtn danger"; del.type = "button"; del.title = "Delete (Undo for 10 s)"; del.setAttribute("aria-label", "Delete " + oneLine(it.name));
       del.addEventListener("click", function () { deleteWithUndo(it); });
       acts.appendChild(res); acts.appendChild(del);
       top.appendChild(nm); top.appendChild(acts);
@@ -1956,7 +1973,7 @@
       { n: String(act.length), l: "Active" },
       { n: String(doing), l: "In progress" },
       { n: String(week), l: "Done · 7d" },
-      { n: oldest + "d", l: "Oldest active", title: oldestItem ? oldestItem.name : "", warn: oldest >= 14 },
+      { n: oldest + "d", l: "Oldest active", title: oldestItem ? oneLine(oldestItem.name) : "", warn: oldest >= 14 },
       { n: avg + "d", l: "Avg age" },
       { n: String(act.filter(isOverdue).length), l: "Overdue", warn: act.some(isOverdue), title: act.filter(isOverdue).map(function (i) { return i.name; }).join(", ") }
     ];
@@ -1975,7 +1992,7 @@
     pb.innerHTML = "";
     if (!it) { pb.hidden = true; return; }
     pb.hidden = false;
-    var b = document.createElement("b"); b.textContent = it.name;
+    var b = document.createElement("b"); b.textContent = oneLine(it.name);
     var code = document.createElement("code"); code.textContent = "start my pick";
     var clr = document.createElement("button"); clr.className = "clr"; clr.type = "button"; clr.textContent = "Clear pick";
     clr.addEventListener("click", function () { clearHandoff(); });
@@ -1989,11 +2006,11 @@
   function setAdderOpen(col, open) {
     var section = boardEl.querySelector('[data-col="' + col + '"]');
     if (!section) return;
-    var box = section.querySelector(".adder"), btn = section.querySelector(".laneadd"), inp = box && box.querySelector("input");
+    var box = section.querySelector(".adder"), btn = section.querySelector(".laneadd"), inp = box && box.querySelector("[data-add]");
     if (!box || !btn || !inp) return;
     box.hidden = !open;
     btn.setAttribute("aria-expanded", open ? "true" : "false");
-    if (open) inp.focus(); else inp.value = "";
+    if (open) inp.focus(); else { inp.value = ""; inp.style.height = ""; }
   }
   document.querySelectorAll(".laneadd").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -2027,9 +2044,12 @@
   });
   document.querySelectorAll("[data-add]").forEach(function (inp) {
     var col = inp.dataset.add;
+    // the box is as tall as what was typed
+    function grow() { inp.style.height = "auto"; inp.style.height = (inp.scrollHeight + 2) + "px"; }
+    inp.addEventListener("input", grow);
     inp.addEventListener("keydown", function (e) {
-      // Enter adds and keeps the input open for the next card; Esc closes it
-      if (e.key === "Enter") { e.preventDefault(); addItem(col, inp.value); inp.value = ""; }
+      // Enter adds and keeps the box open for the next card; Shift+Enter starts a new line; Esc closes it
+      if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); addItem(col, inp.value); inp.value = ""; grow(); }
       else if (e.key === "Escape") { e.preventDefault(); setAdderOpen(col, false); var b = boardEl.querySelector('[data-add-open="' + col + '"]'); if (b) b.focus(); }
     });
     // clicking away from an empty input closes it; typed text is kept
@@ -2045,7 +2065,7 @@
   function hi(name, label) { return '<span class="ic ic-' + name + '" role="img" aria-label="' + label + '"></span>'; }
   var HELP_HTML =
     "<h3>Cards</h3><ul>" +
-    "<li><b>+</b> by a lane name (or press <kbd>N</kbd>) adds a card. Click the name or the note to edit them.</li>" +
+    "<li><b>+</b> by a lane name (or press <kbd>N</kbd>) adds a card. Click the name or the note to edit them: <kbd>Enter</kbd> saves, <kbd>Shift</kbd>+<kbd>Enter</kbd> starts a new line.</li>" +
     "<li>The five-step bar is <b>value</b> 1–5 (click a step to set it), the chip is <b>effort</b> S / M / L / XL, and the status flips between <b>To do</b> and <b>In progress</b>. " + hi("star", "A star") + " marks a quick win.</li>" +
     "<li>" + hi("chev", "The arrow") + " collapses a card, the swatch recolors it, " + hi("cal", "the calendar") + " sets a due date, <b>+ Subtask</b> starts a checklist, " + hi("comment", "the speech bubble") + " opens comments, " + hi("link", "the chain") + " attaches a PR, branch or issue link, " + hi("image", "the picture") + " adds screenshots or mockups (paste or drop them too).</li>" +
     "</ul><h3>Move and prioritize</h3><ul>" +
@@ -2093,8 +2113,8 @@
       out.push("## " + PRIORITY_LABEL[col] + " (" + items.length + ")", "");
       if (!items.length) { out.push("_None_", ""); return; }
       items.forEach(function (it) {
-        out.push("- **" + it.name + "** — value " + (it.value || 0) + "/5 · effort " + (it.effort || "M") + " · " + (it.status === "doing" ? "In progress" : "To do"));
-        if (it.notes) out.push("  - " + it.notes);
+        out.push("- **" + oneLine(it.name) + "** — value " + (it.value || 0) + "/5 · effort " + (it.effort || "M") + " · " + (it.status === "doing" ? "In progress" : "To do"));
+        if (it.notes) out.push("  - " + oneLine(it.notes));
         if (it.due) out.push("  - 📅 due " + it.due);
         if (safeUrl(it.link)) out.push("  - 🔗 " + safeUrl(it.link));
         if (cleanImages(it.images).length) out.push("  - 🖼 " + cleanImages(it.images).length + " image" + (cleanImages(it.images).length === 1 ? "" : "s"));
@@ -2108,8 +2128,8 @@
     out.push("## Archive (" + arc.length + ")", "");
     if (!arc.length) out.push("_None_", "");
     else arc.forEach(function (it) {
-      out.push("- ~~" + it.name + "~~ — " + PRIORITY_LABEL[it.priority] + " · value " + (it.value || 0) + "/5 · effort " + (it.effort || "M") + (it.finishedAt ? " · done " + it.finishedAt : ""));
-      if (it.notes) out.push("  - " + it.notes);
+      out.push("- ~~" + oneLine(it.name) + "~~ — " + PRIORITY_LABEL[it.priority] + " · value " + (it.value || 0) + "/5 · effort " + (it.effort || "M") + (it.finishedAt ? " · done " + it.finishedAt : ""));
+      if (it.notes) out.push("  - " + oneLine(it.notes));
     });
     return out.join("\n") + "\n";
   }
@@ -2271,7 +2291,7 @@
     if (!wrap || !btn) return;
     wrap.classList.toggle("compact", compact);
     btn.setAttribute("aria-expanded", compact ? "false" : "true");
-    btn.title = compact ? "Show the intro, toolbar and stats" : "Hide the intro, toolbar and stats";
+    btn.title = compact ? "Show the toolbar and stats" : "Hide the toolbar and stats";
     btn.textContent = compact ? "Show controls " : "Hide controls ";
     // a hidden toolbar can still be filtering the board: say so
     if (compact && filterActive()) {

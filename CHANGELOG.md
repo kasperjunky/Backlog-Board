@@ -6,6 +6,14 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.2] - 2026-12-04
+
+### Added
+- **Shift+Enter starts a new line** while you type a new card, a card's name or its note;
+  Enter still saves. The card keeps the line breaks and shows them, and the box for a new
+  card grows as you type. Where one line is needed (the Markdown export, the delete toast,
+  screen-reader announcements) the lines are joined with a space.
+
 ## [0.16.1] - 2026-12-04
 
 ### Changed
@@ -287,6 +295,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.16.2]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.2
 [0.16.1]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.1
 [0.16.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.0
 [0.15.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.15.0

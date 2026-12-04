@@ -109,7 +109,8 @@ board is shared with can read it without installing anything.
 
 **Lanes.** Cards sit in three lanes — **Urgent**, **Important**, **Nice to have** — plus an
 **Archive** at the bottom for finished cards. Click the **+** next to a lane's name to add a
-card there (Enter adds it and keeps the box open for another; Esc closes it). From the
+card there (Enter adds it and keeps the box open for another; Shift+Enter starts a new line
+in the name; Esc closes it). From the
 keyboard, press **N** to open that box in the lane you're on (the lane of the focused card
 or **+**); with focus elsewhere it opens the lane you last added to, or Urgent.
 
@@ -119,7 +120,8 @@ comes #AA1). A card added on the board shows its number a moment after it appear
 
 **Editing a card.** Everything on a card is clickable:
 
-- **Name** and **"Why it matters" note** — click to edit, Enter to save.
+- **Name** and **"Why it matters" note** — click to edit, Enter to save. Shift+Enter starts
+  a new line, and the card keeps the line breaks.
 - **Value** (the five-step bar) — how worthwhile it is, 1–5. Click a step to set it; click the
   current step again to lower it.
 - **Effort** (S / M / L / XL) — click to cycle.
@@ -330,7 +332,7 @@ them out; say *"show backlog"* there).
 newer installed (no Claude Code needed for this part):
 
 ```
-npx -y github:kasperjunky/Backlog-Board#backlog--v0.16.1 setup
+npx -y github:kasperjunky/Backlog-Board#backlog--v0.16.2 setup
 ```
 
 That writes two files into the project's `.cursor/` folder (keeping anything already there):
@@ -344,7 +346,7 @@ That writes two files into the project's `.cursor/` folder (keeping anything alr
     "mcpServers": {
       "backlog": {
         "command": "npx",
-        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.16.1", "--project", "${workspaceFolder}"]
+        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.16.2", "--project", "${workspaceFolder}"]
       }
     }
   }

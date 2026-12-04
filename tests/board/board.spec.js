@@ -188,7 +188,7 @@
     ok($("#toast").hidden, "Escape on the toast dismisses it");
     ok(!card("5"), "the delete stands");
   });
-  await test("the + by a lane name opens an input that adds cards", async function () {
+  await test("the + by a lane name opens a box that adds cards", async function () {
     $('[data-add-open="nice"]').click(); await tick();
     var inp = $('[data-add="nice"]'); ok(!inp.parentElement.hidden, "input open");
     inp.value = "From the plus"; key(inp, "Enter"); await tick();
@@ -787,6 +787,66 @@
     ok(/save to backlog/.test($("#boardEmpty").textContent), "names the way in: " + $("#boardEmpty").textContent);
     window.__reset(); await tick(80);
     ok($("#boardEmpty").hidden, "hidden again");
+  });
+
+  // ---- line breaks in a card's text ----
+  await test("Shift+Enter starts a new line in a card's name; Enter saves it", async function () {
+    var name = $(".name", card("2")); name.focus();
+    var ev = new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true, cancelable: true });
+    name.dispatchEvent(ev); await tick();
+    ok(!ev.defaultPrevented, "Shift+Enter is left to the browser, which breaks the line");
+    eq(document.activeElement, name, "still editing");
+    eq(window.__writes.length, 0, "nothing saved yet");
+    // what the browser leaves behind after Shift+Enter: a <br> between the lines
+    name.innerHTML = "  Beta task<br>second   line  <br>";
+    key(name, "Enter"); await tick();
+    ok(document.activeElement !== name, "Enter ends the edit");
+    var w = window.__writes.filter(function (x) { return x[1] === "items/2" && x[2] && typeof x[2].name === "string"; }).pop();
+    eq(w && w[2].name, "Beta task\nsecond line", "saved with the break, each line tidied");
+    var shown = $(".name", card("2"));
+    eq(shown.textContent, "Beta task\nsecond line", "drawn from the saved text");
+    eq(getComputedStyle(shown).whiteSpace, "pre-wrap", "the break is shown");
+    ok(shown.getBoundingClientRect().height > 1.6 * parseFloat(getComputedStyle(shown).lineHeight), "the name takes two lines: " + shown.getBoundingClientRect().height);
+  });
+  await test("a note keeps its lines, with blank lines squeezed", async function () {
+    var why = $(".why", card("2")); why.focus();
+    why.innerHTML = "First point<br><br><br><br>Second point<br>   <br>";
+    key(why, "Enter"); await tick();
+    var w = window.__writes.filter(function (x) { return x[1] === "items/2" && x[2] && typeof x[2].notes === "string"; }).pop();
+    eq(w && w[2].notes, "First point\n\nSecond point", "one blank line kept between, none at the end");
+    eq($(".why", card("2")).textContent, "First point\n\nSecond point");
+  });
+  await test("the new-card box takes several lines: Shift+Enter breaks, Enter adds", async function () {
+    $('[data-add-open="nice"]').click(); await tick();
+    var box = $('[data-add="nice"]');
+    eq(box.tagName, "TEXTAREA", "a field that can hold lines");
+    box.value = "Plan the launch";
+    var h1 = box.getBoundingClientRect().height;
+    var ev = new KeyboardEvent("keydown", { key: "Enter", shiftKey: true, bubbles: true, cancelable: true });
+    box.dispatchEvent(ev); await tick();
+    ok(!ev.defaultPrevented, "Shift+Enter is left to the field");
+    eq(lane("nice"), [], "nothing added yet");
+    box.value = "Plan the launch\n  with the press list \n\n"; box.dispatchEvent(new Event("input", { bubbles: true })); await tick();
+    ok(box.getBoundingClientRect().height > h1 + 10, "the box grew: " + h1 + " → " + box.getBoundingClientRect().height);
+    key(box, "Enter"); await tick();
+    eq(lane("nice"), ["Plan the launch\nwith the press list"], "added with its second line");
+    eq(box.value, "", "ready for the next card");
+    ok(box.getBoundingClientRect().height < h1 + 4, "back to one line");
+    key(box, "Escape"); await tick();
+  });
+  await test("a name with two lines reads as one where a single line is needed", async function () {
+    window.__remote("items/2", { name: "Beta task\nsecond line", notes: "why\nit matters" }); await tick(80);
+    $("#exportMd").click(); await tick(80);
+    var md = $(".exp-ta").value;
+    ok(/^- \*\*Beta task second line\*\* — /m.test(md), "one export line for the card");
+    ok(/^  - why it matters$/m.test(md), "one export line for the note");
+    $$(".exp-btn").filter(function (b) { return b.textContent === "Close"; })[0].click(); await tick();
+    eq($(".mover", card("2")), null, "mover closed");
+    $(".movebtn", card("2")).click(); await tick();
+    eq($(".mover", card("2")).getAttribute("aria-label"), "Move “Beta task second line”", "label on one line");
+    $(".movebtn", card("2")).click(); await tick();
+    $(".iconbtn.danger", card("2")).click(); await tick();
+    eq($("#toast .tmsg").textContent, "Deleted “Beta task second line”", "toast on one line");
   });
 
   // ---- accessibility ----
