@@ -1042,22 +1042,26 @@ function addToFile(file: BacklogFile, input: Record<string, unknown>): { added?:
 // The status line under the prompt: shown only while something needs doing.
 function statusLine(file: BacklogFile | null, backup: string, repo: string = repoBoardUrl): string | undefined {
   if (!file) return 'Backlog paused: its file could not be read' + (backup ? ' (copy saved: ' + backup + ')' : '') + '.'
+  // Each part leads with what to type, then says what that does. Where Claude
+  // acts at the next message whatever it says, the part says so too.
   const parts: string[] = []
   const n = file.inbox.length
   if (n) {
-    const items = n + ' backlog item' + (n === 1 ? '' : 's')
+    const items = n + ' captured item' + (n === 1 ? '' : 's')
     parts.push(boardOf(file)
-      ? items + ' not on the board yet — say "show backlog" to sync'
-      : items + ' captured — say "show backlog" to create your board')
+      ? 'Say "show backlog" — puts ' + items + ' on your board'
+      : 'Say "show backlog" — creates your board with ' + items)
   }
   const ob = file.outbox.length
   if (ob) {
-    parts.push(ob + ' change' + (ob === 1 ? '' : 's') + ' from Cursor waiting — ' +
-      (boardOf(file) ? 'put on the board at your next message' : 'applied once this project has a board'))
+    const changes = ob + ' change' + (ob === 1 ? '' : 's') + ' made in Cursor'
+    parts.push(boardOf(file)
+      ? 'Say "apply Cursor changes" (or send any message) — puts ' + changes + ' on your board'
+      : 'Say "show backlog" — creates your board and applies ' + changes)
   }
-  if (repo && repo !== boardOf(file)) parts.push('This repo links a team backlog board — run /backlog use repo to join it')
-  if (boardStale(file)) parts.push('Your board is older than this plugin — Claude updates it at your next message')
-  if (!file.welcomed && !boardOf(file) && !n) parts.push('Backlog Board is on — your board is set up at your first message')
+  if (repo && repo !== boardOf(file)) parts.push('Run /backlog use repo — joins the team board this repo links')
+  if (boardStale(file)) parts.push('Say "update backlog board" (or send any message) — brings your board up to this plugin’s version, one publish to approve')
+  if (!file.welcomed && !boardOf(file) && !n) parts.push('Say "show backlog" (or send any message) — sets up this project’s board')
   return parts.length ? parts.join(' · ') : undefined
 }
 

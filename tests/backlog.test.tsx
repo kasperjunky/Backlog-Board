@@ -308,7 +308,7 @@ test('the synced tool takes exactly the drained items off the inbox, keeping lat
   expect(f.known).toEqual(['writethechangelog', 'recordademovideo'])
   expect(f.knownNames).toEqual(['Write the changelog', 'Record a demo video'])
   expect(f.boardUrl).toBe('https://claude.ai/artifact/Board80abc')
-  expect(statusText(files)).toMatch(/1 backlog item not on the board yet/)
+  expect(statusText(files)).toMatch(/Say "show backlog" — puts 1 captured item on your board/)
   // asking again, or for ids that were never captured, changes nothing
   const again = await $.tool.call({ tool: 'mcp__backlog-board__synced', ids: [a.id, 999] })
   expect((again as any).result).toMatch(/Nothing marked: none of those ids is in the inbox/)
@@ -450,10 +450,10 @@ test('/backlog with no arguments shows the board link', async ($: any, on: any) 
 test('the status line flags captures not on the board, and clears after a sync', async ($: any, on: any) => {
   const files = wire(on)
   await $.session.start({ cwd: '/proj17', surface: 'desktop', isInteractive: true })
-  expect(statusText(files)).toMatch(/set up at your first message/) // a fresh project: the first-run line only
+  expect(statusText(files)).toMatch(/sets up this project’s board/) // a fresh project: the first-run line only
 
   await $.tool.call({ tool: 'mcp__backlog-board__add', name: 'Ship the thing' })
-  expect(statusText(files)).toMatch(/1 backlog item captured/)
+  expect(statusText(files)).toMatch(/Say "show backlog" — creates your board with 1 captured item/)
 
   // Claude drains the inbox to the board during its turn...
   const path = backlogPath(files)
@@ -472,7 +472,7 @@ test('a fresh session reminds about leftovers from last time', async ($: any, on
     inbox: [{ id: 1, name: 'A', priority: 'nice', value: 3, effort: 'M', notes: '', addedAt: '2026-11-01' },
             { id: 2, name: 'B', priority: 'nice', value: 3, effort: 'M', notes: '', addedAt: '2026-11-01' }] })
   await $.session.start({ cwd: '/proj18', surface: 'desktop', isInteractive: true })
-  expect(statusText(files)).toMatch(/2 backlog items not on the board yet/)
+  expect(statusText(files)).toMatch(/Say "show backlog" — puts 2 captured items on your board/)
 })
 
 test('/backlog done #X asks Claude to close that card, with an optional result', async ($: any, on: any) => {
@@ -547,12 +547,12 @@ test('a board published from an older page is flagged until its stamp matches th
   files[tpl] = '<title>Backlog Board</title><p>page v1</p>'
   // no board yet: nothing to update
   await $.session.start({ cwd: '/proj40', surface: 'desktop', isInteractive: true })
-  expect(statusText(files) ?? '').not.toMatch(/older than this plugin/)
+  expect(statusText(files) ?? '').not.toMatch(/update backlog board/)
   expect(await contextText($, on)).not.toMatch(/BOARD UPDATE DUE/)
   // an own board with no stamp (published before stamps existed)
   files[path] = JSON.stringify(Object.assign(readFile(files), { boardUrl: 'https://claude.ai/artifact/Board40' }))
   await $.session.start({ cwd: '/proj40', surface: 'desktop', isInteractive: true })
-  expect(statusText(files)).toMatch(/older than this plugin — Claude updates it at your next message/)
+  expect(statusText(files)).toMatch(/^Say "update backlog board" \(or send any message\) — brings your board up to this plugin’s version, one publish to approve$/)
   const ctx = await contextText($, on)
   expect(ctx).toMatch(/BOARD UPDATE DUE: .*its stamp is missing; this plugin ships [0-9a-f]{8}/)
   expect(ctx).toMatch(/do UPGRADE AN OLDER BOARD on it, then call mcp__backlog-board__set_board with \{ pageCurrent: true \}/)
@@ -570,7 +570,7 @@ test('a board published from an older page is flagged until its stamp matches th
   // a new page ships: flagged again, with the old stamp quoted
   files[tpl] = '<title>Backlog Board</title><p>page v2</p>'
   await $.session.start({ cwd: '/proj40', surface: 'desktop', isInteractive: true })
-  expect(statusText(files)).toMatch(/older than this plugin/)
+  expect(statusText(files)).toMatch(/update backlog board/)
   expect(await contextText($, on)).toMatch(new RegExp('its stamp is "' + hash + '"; this plugin ships (?!' + hash + ')[0-9a-f]{8}'))
 })
 
@@ -581,7 +581,7 @@ test('a shared board, or a plugin without its page, is never flagged for update'
   files[tpl] = '<p>page</p>'
   files[path] = JSON.stringify(Object.assign(readFile(files), { boardUrl: 'https://claude.ai/artifact/Own41', useBoardUrl: 'https://claude.ai/artifact/Team41' }))
   await $.session.start({ cwd: '/proj41', surface: 'desktop', isInteractive: true })
-  expect(statusText(files) ?? '').not.toMatch(/older than this plugin/)
+  expect(statusText(files) ?? '').not.toMatch(/update backlog board/)
   expect(await contextText($, on)).not.toMatch(/BOARD UPDATE DUE/)
   // the shipped page cannot be read: no fingerprint, so no claim either way
   delete files[tpl]
@@ -603,7 +603,7 @@ test('first run: the board is set up at the first message and open tasks are imp
   const files = wire(on)
   await $.session.start({ cwd: '/proj50', surface: 'desktop', isInteractive: true })
   // before the first turn, with nothing written down anywhere
-  expect(statusText(files)).toMatch(/Backlog Board is on — your board is set up at your first message/)
+  expect(statusText(files)).toMatch(/^Say "show backlog" \(or send any message\) — sets up this project’s board$/)
   let ctx = await contextText($, on)
   expect(ctx).toMatch(/FIRST RUN: .*create it as under SHOW \/ OPEN, then say in one line that anything they say "later"/)
   expect(ctx).not.toMatch(/IMPORT \(open tasks/)
@@ -663,7 +663,7 @@ test('a session that starts in a spare placeholder folder owns nothing until it 
   const path = backlogPath(files)
   expect(path).toMatch(/proj60/)
   expect(readFile(files).cwd).toBe('/proj60')
-  expect(statusText(files)).toMatch(/set up at your first message/)
+  expect(statusText(files)).toMatch(/sets up this project’s board/)
   const add = await $.command.run({ command: 'backlog', args: 'add Something !nice' })
   expect((add as any).text).toMatch(/Added/)
   expect(readFile(files).inbox.length).toBe(1)
@@ -720,7 +720,7 @@ test('a repo link is only a suggestion until the person runs /backlog use repo',
   setBoard(files, { boardUrl: null, useBoardUrl: null, inbox: [{ id: 1, name: 'Mine', priority: 'nice', value: 3, effort: 'M', notes: '', addedAt: '2026-11-07' }] })
   await $.session.start({ cwd: '/team3', surface: 'desktop', isInteractive: true })
   expect(readFile(files).useBoardUrl).toBe(null)
-  expect(statusText(files)).toMatch(/run \/backlog use repo/)
+  expect(statusText(files)).toMatch(/Run \/backlog use repo — joins the team board this repo links/)
 
   const out = await $.command.run({ command: 'backlog', args: 'use repo' })
   expect((out as any).text).toMatch(/now uses the shared board/)
@@ -728,7 +728,7 @@ test('a repo link is only a suggestion until the person runs /backlog use repo',
   const ctx = ((out as any).context ?? []).join(' ')
   expect(ctx).toMatch(/TeamBoard123/)
   expect(ctx).toMatch(/DRAIN the 1 waiting/)
-  expect(statusText(files)).toMatch(/1 backlog item not on the board yet/)
+  expect(statusText(files)).toMatch(/Say "show backlog" — puts 1 captured item on your board/)
 })
 
 test('/backlog use takes a board link, refuses anything else, and own switches back', async ($: any, on: any) => {
@@ -868,7 +868,7 @@ test('changes queued from Cursor show in the status line and the note, and the a
   setBoard(files, { welcomed: true, outbox: [{ id: 'oaaa0', kind: 'done', num: 7, text: '', at: '2026-11-28T09:00:00.000Z' }] })
   await $.session.start({ cwd: '/proj91', surface: 'desktop', isInteractive: true })
   // no board yet: the change waits, and Claude is not told to apply it
-  expect(statusText(files)).toMatch(/1 change from Cursor waiting — applied once this project has a board/)
+  expect(statusText(files)).toMatch(/Say "show backlog" — creates your board and applies 1 change made in Cursor/)
   expect(await contextText($, on)).not.toMatch(/CURSOR OUTBOX/)
   // with a board, and with entries that are not valid changes mixed in
   setBoard(files, { boardUrl: 'https://claude.ai/artifact/Board91abc', outbox: [
@@ -877,7 +877,15 @@ test('changes queued from Cursor show in the status line and the note, and the a
     { id: 'oaaa3', kind: 'delete', num: 3, text: 'not a kind' }, { id: 'BAD', kind: 'done', num: 4 }, 'junk',
   ] })
   await $.session.start({ cwd: '/proj91', surface: 'desktop', isInteractive: true })
-  expect(statusText(files)).toMatch(/2 changes from Cursor waiting — put on the board at your next message/)
+  expect(statusText(files)).toMatch(/Say "apply Cursor changes" \(or send any message\) — puts 2 changes made in Cursor on your board/)
+  // every part of the line leads with what to type, then says what it does
+  setBoard(files, { inbox: [{ id: 1, name: 'Waiting capture', priority: 'nice', value: 3, effort: 'M', notes: '', addedAt: '2026-11-28' }], boardTemplate: '00000000' })
+  await $.session.start({ cwd: '/proj91', surface: 'desktop', isInteractive: true })
+  const parts = (statusText(files) ?? '').split(' · ')
+  expect(parts.length).toBeGreaterThanOrEqual(2)
+  for (const p of parts) expect(p).toMatch(/^(Say "[^"]+"|Run \/backlog [a-z ]+)( \(or send any message\))? — [a-z]/)
+  setBoard(files, { inbox: [], boardTemplate: readFile(files).boardTemplate })
+  await $.session.start({ cwd: '/proj91', surface: 'desktop', isInteractive: true })
   const ctx = await contextText($, on)
   expect(ctx).toMatch(/CURSOR OUTBOX: 2 change\(s\) made from Cursor’s AI are waiting to be put on the BOARD \(done #12, note #A1\)\. .*call mcp__backlog-board__guide if you have not this session and do OUTBOX/)
   expect(ctx).not.toMatch(/not a kind/)
@@ -896,7 +904,7 @@ test('changes queued from Cursor show in the status line and the note, and the a
   expect((r as any).result).toBe('Cleared 1 of 3 changes queued from Cursor. 2 still waiting.')
   expect(readFile(files).outbox.map((o: any) => o.id)).toEqual(['oaaa2', 'oaaa9'])
   expect(readFile(files).boardUrl).toBe('https://claude.ai/artifact/Board91abc')
-  expect(statusText(files)).toMatch(/2 changes from Cursor waiting/)
+  expect(statusText(files)).toMatch(/2 changes made in Cursor/)
   const none = await $.tool.call({ tool: 'mcp__backlog-board__applied', ids: ['nope'] })
   expect((none as any).result).toBe('Nothing cleared: none of those ids is in the outbox. 2 still waiting.')
   const empty = await $.tool.call({ tool: 'mcp__backlog-board__applied', ids: [] })

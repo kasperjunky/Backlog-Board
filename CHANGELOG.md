@@ -6,6 +6,15 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.16.1] - 2026-12-04
+
+### Changed
+- **The line under the prompt says what to type first.** Every reminder now leads with the
+  words to say or the command to run, and then what that does — for example *Say "update
+  backlog board" (or send any message) — brings your board up to this plugin's version, one
+  publish to approve*. Before, it described the situation and left the action for last, or
+  out.
+
 ## [0.16.0] - 2026-11-30
 
 ### Changed
@@ -278,6 +287,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.16.1]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.1
 [0.16.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.0
 [0.15.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.15.0
 [0.14.1]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.14.1

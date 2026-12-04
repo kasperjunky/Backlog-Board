@@ -32,7 +32,7 @@ Kanban board of everything you've saved for that project.
   `/backlog issue #12` turns a card into a GitHub Issue (you see the draft first);
   `/backlog inbox` lists captures waiting to sync.
 - **Nothing gets lost.** If a capture hasn't reached the board yet, a line under the prompt
-  says so (e.g. *2 backlog items not on the board yet — say "show backlog" to sync*) and
+  says what to type (e.g. *Say "show backlog" — puts 2 captured items on your board*) and
   clears itself once they're synced.
 - **Hand work back to Claude.** Click **Work on this** on any card and tell Claude
   *"start my backlog pick"* — Claude reads what you picked and starts working on it.
@@ -208,8 +208,9 @@ finished more than 30 days ago, a **Remove N cards done more than 30 days ago** 
 clears them in one go (also asks first).
 
 **Reminder under the prompt.** If something you captured hasn't reached the board yet,
-Claude Code shows a line like *2 backlog items not on the board yet — say "show backlog" to
-sync*. It disappears once they're synced.
+Claude Code shows a line like *Say "show backlog" — puts 2 captured items on your board*.
+Every such line leads with what to type and then says what that does; it disappears once
+it's done.
 
 ### Team boards
 
@@ -225,8 +226,8 @@ own Claude, and sees who added what and who's on it.
    **use** it (Contributors).
 
 **To join** (each teammate, once): install the plugin, open the project, and run
-`/backlog use repo`. Until you do, a line under the prompt says *This repo links a team
-backlog board — run /backlog use repo to join it*; your captures stay on your own board.
+`/backlog use repo`. Until you do, a line under the prompt says *Run /backlog use repo —
+joins the team board this repo links*; your captures stay on your own board.
 You can also join any board you've been given with `/backlog use <board link>`.
 
 **On a team board:**
@@ -329,7 +330,7 @@ them out; say *"show backlog"* there).
 newer installed (no Claude Code needed for this part):
 
 ```
-npx -y github:kasperjunky/Backlog-Board#backlog--v0.16.0 setup
+npx -y github:kasperjunky/Backlog-Board#backlog--v0.16.1 setup
 ```
 
 That writes two files into the project's `.cursor/` folder (keeping anything already there):
@@ -343,7 +344,7 @@ That writes two files into the project's `.cursor/` folder (keeping anything alr
     "mcpServers": {
       "backlog": {
         "command": "npx",
-        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.16.0", "--project", "${workspaceFolder}"]
+        "args": ["-y", "github:kasperjunky/Backlog-Board#backlog--v0.16.1", "--project", "${workspaceFolder}"]
       }
     }
   }

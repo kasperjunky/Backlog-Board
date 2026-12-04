@@ -297,6 +297,8 @@
     eq([v.efforts, v.statuses, v.sort, v.q], [[], [], "manual", ""], "cleared view");
   });
   await test("the archive offers to remove cards done more than 30 days ago", async function () {
+    // one archived card finished today, whatever day the suite runs on; the other is long past
+    window.__remote("items/3", { finishedAt: new Date().toISOString().slice(0, 10) }); await tick(60);
     $("#archive").open = true;
     var tools = $("#arcTools");
     ok(!tools.hidden, "tools shown");
