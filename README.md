@@ -266,7 +266,7 @@ changes.
 ## Install
 
 Installing is two steps: add this repository as a plugin marketplace, then install the
-`backlog` plugin from it (the marketplace is called `backlog-board`). From a shell:
+`backlog-board` plugin from it (the marketplace has the same name). From a shell:
 
 ```
 claude plugin marketplace add kasperjunky/Backlog-Board
@@ -393,11 +393,11 @@ and a team board linked in the repo is only mentioned, never used without `/back
 ## How it works
 
 The plugin is a hooks module. On session start it registers an `add` tool (how captures
-are filed), two bookkeeping tools (`synced` and `set_board`, so the plugin itself keeps
-your backlog file and Claude never edits it by hand) and a `/backlog` command, and it
+are filed), three bookkeeping tools (`synced`, `set_board` and `applied`, so the plugin itself
+keeps your backlog file and Claude never edits it by hand) and a `/backlog` command, and it
 tells Claude where your private backlog file lives and when to capture. The step-by-step
 procedures (syncing, creating or upgrading a board, working on a card) are not in every
-session's context: a fourth tool, `guide`, hands them to Claude the first time a session
+session's context: a fifth tool, `guide`, hands them to Claude the first time a session
 actually uses the backlog, so every other session carries only a short note. The board UI ships with the plugin
 (`board.html`); the first time you say "show backlog" in a project, Claude publishes it as
 a private claude.ai Artifact with a small shared database and remembers its link.
