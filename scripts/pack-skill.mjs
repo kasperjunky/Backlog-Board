@@ -25,13 +25,20 @@ function crc32(buf) {
   return (c ^ 0xffffffff) >>> 0
 }
 
+// A text file with Unix line endings, whatever the checkout gave it: Git on
+// Windows may hand out CRLF, and the ZIP must not depend on where it was built.
+// A file with a NUL byte is taken as binary and left as it is.
+export function unixText(buf) {
+  return buf.includes(0) ? buf : Buffer.from(buf.toString('latin1').replace(/\r\n/g, '\n'), 'latin1')
+}
+
 // Every file under the skill folder, as [name inside the ZIP, contents], sorted.
 export function skillFiles(dir = SKILL_DIR, prefix = SKILL_NAME) {
   const out = []
   for (const name of readdirSync(dir).sort()) {
     const full = join(dir, name)
     if (statSync(full).isDirectory()) out.push(...skillFiles(full, prefix + '/' + name))
-    else out.push([prefix + '/' + name, readFileSync(full)])
+    else out.push([prefix + '/' + name, unixText(readFileSync(full))])
   }
   return out
 }

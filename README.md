@@ -401,9 +401,10 @@ one without breaking the numbering.
 
 **Set it up once:**
 
-1. Download `backlog-board-skill.zip` from the
-   [latest release](https://github.com/kasperjunky/Backlog-Board/releases/latest), or build
-   it yourself with `node scripts/pack-skill.mjs`.
+1. Download
+   [backlog-board-skill.zip](https://github.com/kasperjunky/Backlog-Board/releases/latest/download/backlog-board-skill.zip)
+   (it is attached to every release), or build it yourself with
+   `node scripts/pack-skill.mjs`.
 2. On claude.ai, open **Plugins**, click **Add**, then **Upload plugin**, and choose the
    ZIP. (If your sidebar still shows **Customize**: **Customize → Skills → + → Create
    skill → Upload a skill**.) Skills need **Code execution and file creation** switched on

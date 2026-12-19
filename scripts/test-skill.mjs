@@ -5,11 +5,12 @@
 // read the real limits, fields and paths out of board.html and fail when the
 // skill no longer says the same.
 //   node scripts/test-skill.mjs
-import { readFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { inflateRawSync } from 'node:zlib'
 import { ROOT } from './page.mjs'
-import { SKILL_DIR, SKILL_NAME, skillFiles, zip } from './pack-skill.mjs'
+import { SKILL_DIR, SKILL_NAME, skillFiles, unixText, zip } from './pack-skill.mjs'
 
 const results = []
 function test(name, fn) {
@@ -143,6 +144,25 @@ test('the ZIP holds the skill folder at its root, readable by any unzipper', () 
   }
   ok(names.includes(SKILL_NAME + '/SKILL.md'), 'SKILL.md must be at ' + SKILL_NAME + '/SKILL.md, got ' + names.join(', '))
   ok(names.every(n => n.startsWith(SKILL_NAME + '/') && !n.includes('\\')), 'every name under ' + SKILL_NAME + '/ with forward slashes: ' + names.join(', '))
+})
+
+test('the ZIP is the same whether the checkout has Windows or Unix line endings', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'skill-eol-'))
+  try {
+    const text = '---\nname: x\n---\n\nline one\nline two\n'
+    const picture = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x0d, 0x0a])
+    const pack = eol => {
+      writeFileSync(join(dir, 'SKILL.md'), text.replace(/\n/g, eol))
+      writeFileSync(join(dir, 'icon.png'), picture)
+      return skillFiles(dir, 'x')
+    }
+    const unix = pack('\n'), windows = pack('\r\n')
+    ok(zip(unix).equals(zip(windows)), 'CRLF and LF checkouts must pack to the same bytes')
+    const md = windows.find(f => f[0] === 'x/SKILL.md')[1], png = windows.find(f => f[0] === 'x/icon.png')[1]
+    eq(md.toString('utf8'), text, 'the text file is packed with Unix line endings')
+    ok(png.equals(picture), 'a binary file is packed byte for byte, its CR LF pairs included')
+    eq(unixText(Buffer.from('caf\u00e9\r\n\u2019\r\n', 'utf8')).toString('utf8'), 'caf\u00e9\n\u2019\n', 'non-ASCII text survives')
+  } finally { rmSync(dir, { recursive: true, force: true }) }
 })
 
 for (const [pass, name, err] of results) console.log((pass ? '(pass) ' : '(FAIL) ') + name + (pass ? '' : '\n       ' + err))
