@@ -35,6 +35,9 @@ jobs:
       - name: MCP server tests
         run: node scripts/test-mcp.mjs
 
+      - name: Account skill tests (the skill matches the board, the ZIP unpacks)
+        run: node scripts/test-skill.mjs
+
       - name: Board tests (headless Chrome)
         run: node scripts/test-board.mjs
         env:

@@ -6,6 +6,28 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Added
+- **Your boards in Claude Duet and the Claude apps.** A board lives in your Claude
+  account, so Claude can work with it while your computer is off; what was missing there
+  was the plugin’s knowledge of how a board is stored. A small skill for your Claude
+  account (`backlog-board-skill.zip`, attached to each release) now carries it: finding
+  the right project’s board, listing its cards, and adding, commenting on, moving and
+  finishing cards with the same numbering rules the plugin uses. It is instructions only,
+  with no code and no outside service. See *Using your boards from Claude Duet and the
+  Claude apps* in the README.
+- **A test that keeps the skill honest.** It reads the fields, limits, lanes and document
+  paths out of the board page and fails when the skill says something else.
+
+### Fixed
+- **A new board can no longer end up without storage.** Some publishing tools publish a
+  page alone and take its storage settings in a separate call. A board made that way
+  opened normally but saved nothing, and if the session stopped there the plugin had no
+  record of it, so the next "show backlog" would have made a second one. Claude now
+  records a new board the moment it exists, reads from it to check that its storage is
+  there, and adds the storage when it is missing, before any card is written. A sync
+  that finds a board without storage repairs it instead of reporting cards as saved,
+  and a board left behind by an earlier try is offered for use instead of being doubled.
+
 ## [0.16.4] - 2026-12-04
 
 ### Changed

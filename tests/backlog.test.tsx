@@ -1009,3 +1009,22 @@ test('a board is published exactly as it is: Claude is never told to add or stri
   expect(guide).not.toMatch(/skeleton|quirks|<!doctype html><html>/i)
   void files
 })
+
+test('a new board is put on record at once and its storage is checked before anything is written to it', async ($: any, on: any) => {
+  const files = wire(on)
+  await $.session.start({ cwd: '/proj96', surface: 'desktop', isInteractive: true })
+  const guide = await guideOf($)
+  // a publishing tool may publish the page without its capabilities; the board then opens but saves nothing
+  expect(guide).toMatch(/CHECK THE STORAGE: a board keeps its cards in its artifact database/)
+  expect(guide).toMatch(/read the board’s `counters\/items` doc\. Any answer about the doc, "it does not exist" included, means the storage is there/)
+  expect(guide).toMatch(/An answer that the artifact has no database means it is not: declare the capabilities above on the artifact, then read again/)
+  // recorded before the check, so a turn cut short leaves a board the next sync can repair, not an orphan
+  expect(guide).toMatch(/pageCurrent: true } at once \(so the board is on record even if this turn is cut short\), CHECK THE STORAGE, set the board’s `meta\/board` doc/)
+  // an earlier try that left a board behind is offered, not doubled
+  expect(guide).toMatch(/first make sure an earlier try did not leave one behind: look through the user’s own artifacts for one titled exactly "proj96 Backlog"/)
+  expect(guide).toMatch(/ask whether to use it as this project’s board rather than making a second one/)
+  // an update checks it too, and a sync never records cards that were not written
+  expect(guide).toMatch(/\(exactly as it is, like a new board\), CHECK THE STORAGE as under SHOW \/ OPEN/)
+  expect(guide).toMatch(/If the board answers that the artifact has no database, nothing was written: do CHECK THE STORAGE \(under SHOW \/ OPEN\) on it, drain again, and call synced only for items that are on the board/)
+  void files
+})

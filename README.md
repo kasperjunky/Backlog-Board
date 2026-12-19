@@ -390,6 +390,51 @@ It uses the same backlog file as Claude Code for that project, so the two never 
 and it follows the same rules: duplicates are skipped, a damaged file is never overwritten,
 and a team board linked in the repo is only mentioned, never used without `/backlog use repo`.
 
+## Using your boards from Claude Duet and the Claude apps
+
+A board and its cards live in your Claude account, not on your computer. So a Claude that
+can read your artifacts can work with your boards while the computer is off: Claude Duet
+on its own cloud computer, or the Claude app on your phone. What is missing there is the
+plugin, which only runs in Claude Code. A small **skill** fills that gap: it tells Claude
+how to find the right project's board, how the cards are stored, and how to add or change
+one without breaking the numbering.
+
+**Set it up once:**
+
+1. Download `backlog-board-skill.zip` from the
+   [latest release](https://github.com/kasperjunky/Backlog-Board/releases/latest), or build
+   it yourself with `node scripts/pack-skill.mjs`.
+2. On claude.ai, open **Plugins**, click **Add**, then **Upload plugin**, and choose the
+   ZIP. (If your sidebar still shows **Customize**: **Customize → Skills → + → Create
+   skill → Upload a skill**.) Skills need **Code execution and file creation** switched on
+   under **Settings → Capabilities**.
+
+Then talk about the backlog as you would in Claude Code:
+
+| Say | What happens |
+| --- | --- |
+| `what's on my backlog for the shop project?` | The open cards, lane by lane |
+| `save to backlog for the shop project: renew the domain` | A new card, with the next number |
+| `comment on #12: waiting for the invoice` | The comment is added to the card's thread |
+| `finish #12, the invoice is paid` | The card moves to the Archive with that result |
+| `brief me on all my boards every Monday` | In Claude Duet: a scheduled summary of what is due or in progress |
+
+The first time, Claude may ask which board belongs to which project, and remembers the
+answer where it has memory.
+
+**What it cannot do from there:**
+
+- **Create or update a board.** That needs the plugin, so do it in Claude Code.
+- **See captures still on the computer.** A task captured in Claude Code or Cursor reaches
+  the board at the next sync there.
+- **Do work that needs your project's files.** It can pick up a card, but a code task
+  still happens in Claude Code.
+
+It needs a Claude that can read and write your artifacts' saved data; where it cannot, the
+skill has it say so instead of guessing. Everything stays inside your Claude account: the
+skill is instructions only, with no code and no outside service. When a plugin update
+changes what a board stores, upload the new ZIP in place of the old skill.
+
 ## How it works
 
 The plugin is a hooks module. On session start it registers an `add` tool (how captures
@@ -458,18 +503,20 @@ a private claude.ai Artifact with a small shared database and remembers its link
 ## Development
 
 ```
-npm test                              # MCP + board suites (the two CI runs)
+npm test                              # MCP, account skill and board suites (the three CI runs)
 claude plugin validate .              # manifest + hooks
 claude plugin test .                  # mod tests (tests/*.test.tsx)
 npx -p typescript tsc -p . --noEmit   # type-check (once the engine has written the types)
 node scripts/test-board.mjs           # board tests in headless Chrome/Edge (no npm install), on both published shapes
 node scripts/test-mcp.mjs             # Cursor MCP server tests (over stdio, incl. an npx launch)
+node scripts/test-skill.mjs           # the account skill says what board.html does; its ZIP unpacks
+node scripts/pack-skill.mjs           # build dist/backlog-board-skill.zip (attached to each release)
 sh scripts/install-hooks.sh           # once: run the leak scan + mod tests before every push
 sh scripts/leak-scan.sh               # or run it by hand
 ```
 
 - **CI:** [GitHub Actions](.github/workflows/ci.yml) runs the leak scan, the manifest check
-  and the MCP and board suites on every push and pull request to `main`, with a read-only
+  and the MCP, account skill and board suites on every push and pull request to `main`, with a read-only
   token and with the actions and the `claude` CLI pinned to exact versions. The mod tests
   need a signed-in `claude` CLI, which CI doesn't have: the pre-push hook
   (`sh scripts/install-hooks.sh`) runs them before every push, or run
@@ -478,6 +525,10 @@ sh scripts/leak-scan.sh               # or run it by hand
 - **Board tests** (`tests/board/`) run `board.html` against an in-memory stand-in for the
   artifact database (`mock-db.js`), offline and in a throwaway browser profile. Set
   `CHROME_PATH` if Chrome or Edge isn't in a standard location.
+- **Account skill** (`account-skill/backlog-board/SKILL.md`) describes in words what a
+  board stores, for a Claude without the plugin. `scripts/test-skill.mjs` reads the
+  fields, limits, lanes and document paths out of `board.html` and fails when the skill
+  no longer says the same, so a change to the board’s data and the skill land together.
 - **Publishing:** `board.html` is a complete page (doctype, viewport and its own base
   reset) and is published exactly as it is; there is no build step. Some publishing tools
   put a page inside a skeleton of their own, and browsers then ignore the inner doctype,

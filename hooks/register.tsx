@@ -747,9 +747,15 @@ function guideText(s: { mirrorPath: string; boardTemplate: string; importSources
     'if it does not exist — it appears after the user first opens the board). ' +
     'Then call mcp__backlog-board__synced with { ids: [the inbox ids you just wrote] } — it takes ' +
     'exactly those off the inbox and records their names; a capture that landed while you ' +
-    'worked stays in the inbox for the next sync. Do not write the data file yourself.\n' +
+    'worked stays in the inbox for the next sync. Do not write the data file yourself. ' +
+    'If the board answers that the artifact has no database, nothing was written: do CHECK THE ' +
+    'STORAGE (under SHOW / OPEN) on it, drain again, and call synced only for items that are on the board.\n' +
     'SHOW / OPEN: when the user asks to show, open or see the backlog or board, ' +
-    'DRAIN into the BOARD, then open it. If there is no BOARD yet, create the ' +
+    'DRAIN into the BOARD, then open it. If there is no BOARD yet, first make sure an earlier ' +
+    'try did not leave one behind: look through the user’s own artifacts for one titled exactly ' +
+    JSON.stringify(s.boardName) + '. If there is one, say so and ask whether to use it as this ' +
+    'project’s board rather than making a second one; on a yes, call mcp__backlog-board__set_board ' +
+    'with { boardUrl: its URL }, CHECK THE STORAGE, and drain. Otherwise create the ' +
     'user’s own board from the template that ships with this plugin, the HTML file at ' +
     s.boardTemplate + '. Name it ' + JSON.stringify(s.boardName) + ', so the user can tell it from their ' +
     'other projects’ boards in Claude’s list of artifacts: copy the file to your scratchpad ' +
@@ -757,7 +763,16 @@ function guideText(s: { mirrorPath: string; boardTemplate: string; importSources
     'new Artifact with capabilities ' +
     BOARD_CAPABILITIES + ' (the file IS the board UI — change nothing in it but the <title>), ' +
     'then call mcp__backlog-board__set_board with { boardUrl: the new artifact URL, ' +
-    'pageCurrent: true }, set the board’s `meta/board` doc to { name: that name } and drain as above. ' +
+    'pageCurrent: true } at once (so the board is on record even if this turn is cut short), ' +
+    'CHECK THE STORAGE, set the board’s `meta/board` doc to { name: that name } and drain as above. ' +
+    'CHECK THE STORAGE: a board keeps its cards in its artifact database, which exists only when ' +
+    'the artifact carries the capabilities above. Some publishing tools publish the page alone: the ' +
+    'capabilities then go in a call of their own, with the tool that declares or sets an artifact’s ' +
+    'capabilities. So read the board’s `counters/items` doc. Any answer about the doc, "it does not ' +
+    'exist" included, means the storage is there. An answer that the artifact has no database means ' +
+    'it is not: declare the capabilities above on the artifact, then read again, and do not go on ' +
+    'until that read works — without storage the page opens but saves nothing, and every card put ' +
+    'on it is lost. ' +
     'The file is a complete page: publish it exactly as it is, with whichever publishing tool ' +
     'you have. Add no <html>, <head> or <body> wrapper and take nothing out, even when the ' +
     'tool says a page needs no doctype or that it wrapped the page in one of its own — ' +
@@ -776,7 +791,8 @@ function guideText(s: { mirrorPath: string; boardTemplate: string; importSources
     'otherwise the <title> it has now. Copy the template to your scratchpad with that name ' +
     'in place of "Backlog Board" inside its <title> when they differ, then publish that copy to the BOARD url with ' +
     'capabilities ' + BOARD_CAPABILITIES + ' (exactly as it is, like a new board)' +
-    ', and when it is this project’s own board call mcp__backlog-board__set_board with { pageCurrent: true }. ' +
+    ', CHECK THE STORAGE as under SHOW / OPEN (it also puts right a board whose stored capabilities ' +
+    'lack an entry), and when it is this project’s own board call mcp__backlog-board__set_board with { pageCurrent: true }. ' +
     'Confirm in one line. Upgrade only this project’s BOARD, or a board the user ' +
     'names. Boards are per-project copies of the page: a plugin update never ' +
     'changes a published board by itself, so this is how one catches up.\n' +
