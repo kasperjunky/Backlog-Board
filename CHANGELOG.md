@@ -6,6 +6,8 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-19
+
 ### Added
 - **Your boards in Claude Duet and the Claude apps.** A board lives in your Claude
   account, so Claude can work with it while your computer is off; what was missing there
@@ -340,6 +342,7 @@ follow [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
   board text is treated as data (never instructions), inputs are validated,
   and backlog data stays private to `~/.claude/backlogs/`.
 
+[0.17.0]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.17.0
 [0.16.4]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.4
 [0.16.3]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.3
 [0.16.2]: https://github.com/kasperjunky/Backlog-Board/releases/tag/backlog--v0.16.2
